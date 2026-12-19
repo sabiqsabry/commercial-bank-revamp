@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../design/motion.dart';
 import '../../design/theme.dart';
 import '../../state/app_state.dart';
 import '../cards/cards_page.dart';
@@ -15,7 +16,13 @@ class Shell extends StatelessWidget {
   Widget build(BuildContext context) => PopScope(
         canPop: context.app.tab == 0,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) context.app.goTo(0);
+          if (didPop) return;
+          // An open menu closes first; the tab only changes on the next Back.
+          if (openOverlays.isNotEmpty) {
+            openOverlays.last();
+          } else {
+            context.app.goTo(0);
+          }
         },
         child: Scaffold(
           resizeToAvoidBottomInset: false,

@@ -91,6 +91,8 @@ ThemeData buildTheme(DesignTokens t, Brightness brightness) {
       backgroundColor: c.ink,
       contentTextStyle: text.labelMedium!.tint(c.bg),
       behavior: SnackBarBehavior.floating,
+      // Sits above the floating bar, so a message never blocks a tab.
+      insetPadding: const EdgeInsets.fromLTRB(S.lg, 0, S.lg, 84),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.md)),
     ),
     switchTheme: SwitchThemeData(
@@ -100,7 +102,7 @@ ThemeData buildTheme(DesignTokens t, Brightness brightness) {
     ),
     sliderTheme: SliderThemeData(activeTrackColor: c.primary, inactiveTrackColor: c.surfaceAlt, thumbColor: c.primary),
     pageTransitionsTheme: const PageTransitionsTheme(builders: {
-      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.iOS: _CalmCupertino(),
       TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
       TargetPlatform.android: _PushFade(),
     }),
@@ -123,11 +125,29 @@ class _PushFade extends PageTransitionsBuilder {
   Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation,
       Animation<double> secondaryAnimation, Widget child) {
     final a = CurvedAnimation(parent: animation, curve: Curvez.push);
-    final fade = FadeTransition(opacity: a, child: child);
-    if (context.reduceMotion) return fade;
     return SlideTransition(
-      position: Tween(begin: const Offset(.25, 0), end: Offset.zero).animate(a),
-      child: fade,
+      // Same tree either way, so switching the setting keeps the page's state.
+      position: Tween(begin: Offset(context.reduceMotion ? 0 : .25, 0), end: Offset.zero).animate(a),
+      child: FadeTransition(opacity: a, child: child),
+    );
+  }
+}
+
+/// The iOS push, reduced to a cross-fade when motion is reduced. A back swipe
+/// still follows the finger.
+class _CalmCupertino extends CupertinoPageTransitionsBuilder {
+  const _CalmCupertino();
+
+  @override
+  Widget buildTransitions<T>(PageRoute<T> route, BuildContext context, Animation<double> animation,
+      Animation<double> secondaryAnimation, Widget child) {
+    final calm = context.reduceMotion && !route.popGestureInProgress;
+    return super.buildTransitions<T>(
+      route,
+      context,
+      calm ? kAlwaysCompleteAnimation : animation,
+      calm ? kAlwaysDismissedAnimation : secondaryAnimation,
+      FadeTransition(opacity: calm ? animation : kAlwaysCompleteAnimation, child: child),
     );
   }
 }

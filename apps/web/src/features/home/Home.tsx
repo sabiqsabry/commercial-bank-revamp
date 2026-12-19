@@ -8,7 +8,8 @@ import type { Transaction } from '../../domain/models';
 import { useEntrance } from '../../design/anim';
 import { Sheet } from '../../design/overlays';
 import { Balance, Facts, PageHead, Panel, Skeleton, TxnTable } from '../../design/ui';
-import { usePrefs } from '../../app/prefs';
+import { useCalm, usePrefs } from '../../app/prefs';
+import { useExpand } from '../shared/expand';
 import { useFirstLoad } from '../shared/hooks';
 import { TransactionDrawer } from '../shared/TransactionDrawer';
 
@@ -26,6 +27,8 @@ export function Home() {
   const navigate = useNavigate();
   const ready = useFirstLoad('home');
   const rise = useEntrance('home');
+  const expand = useExpand();
+  const calm = useCalm();
   const { prefs, update } = usePrefs();
   const [txn, setTxn] = useState<Transaction | null>(null);
   const [holds, setHolds] = useState(false);
@@ -74,7 +77,7 @@ export function Home() {
 
             <motion.nav className="quick" aria-label="Quick actions" {...rise(1)}>
               {quick.map(({ to, label, icon: Icon }) => (
-                <motion.button key={label} type="button" whileTap={{ scale: 1.06 }} onClick={() => navigate(to)}>
+                <motion.button key={label} type="button" whileTap={calm ? undefined : { scale: 1.06 }} onClick={() => navigate(to)}>
                   <span className="quick-icon"><Icon size={20} aria-hidden="true" /></span>
                   {label}
                 </motion.button>
@@ -86,7 +89,7 @@ export function Home() {
                 <ul className="list">
                   {bank.accounts.map((a) => (
                     <li key={a.id}>
-                      <Link className="list-row" to={`/accounts/${a.id}`}>
+                      <Link className="list-row" data-account={a.id} to={`/accounts/${a.id}`} onClick={(e) => expand(e, `/accounts/${a.id}`)}>
                         <span className="grow">
                           <strong>{a.name}</strong>
                           <span className="muted small num">{maskAccount(a.number)}</span>

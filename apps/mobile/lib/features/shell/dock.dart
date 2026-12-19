@@ -40,6 +40,7 @@ class NavDock extends StatefulWidget {
 }
 
 class _NavDockState extends State<NavDock> with TickerProviderStateMixin {
+  static const _pinch = Duration(milliseconds: 80);
   late final _w = AnimationController.unbounded(vsync: this);
   late final _h = AnimationController.unbounded(vsync: this, value: _dockHeight);
   late final _content = AnimationController(vsync: this, duration: const Duration(milliseconds: 215), reverseDuration: const Duration(milliseconds: 60));
@@ -58,13 +59,16 @@ class _NavDockState extends State<NavDock> with TickerProviderStateMixin {
       if (context.reduceMotion) {
         _lens.value = widget.tab.toDouble();
       } else {
-        _lens.animateWith(SpringSimulation(Springs.tabLens, _lens.value, widget.tab.toDouble(), 0, snapToEnd: true));
+        _spring(_lens, widget.tab.toDouble(), Springs.tabLens);
       }
     }
   }
 
+  void _close() => _setOpen(false);
+
   @override
   void dispose() {
+    openOverlays.remove(_close);
     for (final c in [_w, _h, _content, _lens, _press]) {
       c.dispose();
     }
@@ -79,6 +83,7 @@ class _NavDockState extends State<NavDock> with TickerProviderStateMixin {
   Future<void> _setOpen(bool open) async {
     if (open == _open) return;
     setState(() => _open = open);
+    open ? openOverlays.add(_close) : openOverlays.remove(_close);
     if (context.reduceMotion) {
       _w.value = open ? _menu.width : _dockW;
       _h.value = open ? _menu.height : _dockHeight;
@@ -88,9 +93,10 @@ class _NavDockState extends State<NavDock> with TickerProviderStateMixin {
     final squash = math.min(160.0, _dockW);
     if (open) {
       // Width pinches to a rounded square, then both springs release.
-      _content.forward(from: 0);
-      _h.animateTo(150, duration: const Duration(milliseconds: 80), curve: Curves.easeIn);
-      await _w.animateTo(squash, duration: const Duration(milliseconds: 80), curve: Curves.easeIn).orCancel.catchError((_) {});
+      _content.forward();
+      // Moves at once: no hesitation after the tap.
+      _h.animateTo(150, duration: _pinch, curve: Curvez.push);
+      await _w.animateTo(squash, duration: _pinch, curve: Curvez.push).orCancel.catchError((_) {});
       if (!mounted || !_open) return;
       _spring(_h, _menu.height, Springs.morphHeight);
       _spring(_w, _menu.width, Springs.morphWidth);
@@ -157,11 +163,9 @@ class _NavDockState extends State<NavDock> with TickerProviderStateMixin {
           final dockBottom = media.padding.bottom > 0 ? media.padding.bottom - 8 : 12.0;
           final menuBottom = dockBottom + _dockHeight + 12;
 
+          // Back is handled by the shell, through openOverlays.
           return PopScope(
             canPop: !_open,
-            onPopInvokedWithResult: (didPop, _) {
-              if (!didPop) _setOpen(false);
-            },
             child: AnimatedBuilder(
               animation: Listenable.merge([_w, _h, _content]),
               builder: (context, _) {
@@ -171,7 +175,10 @@ class _NavDockState extends State<NavDock> with TickerProviderStateMixin {
                 final shown = _open ? const Interval(.53, 1).transform(_content.value) : _content.value;
                 final reduce = context.reduceMotion;
                 final blur = reduce ? 0.0 : 10 * (1 - shown);
-                final dockFade = _open || _content.value > 0 ? (1 - (p * 3)).clamp(0.0, 1.0) : 1.0;
+                // A2: the icons blur and fade out over the first 80 ms, and
+                // return as the surface settles back to the bar.
+                final gone = (_content.value * _content.duration!.inMilliseconds / _pinch.inMilliseconds).clamp(0.0, 1.0);
+                final dockFade = _open ? (reduce ? 1 - _content.value : 1 - gone) : (_content.value > 0 ? (1 - p * 3).clamp(0.0, 1.0) : 1.0);
                 return Stack(
                   clipBehavior: Clip.none,
                   children: [
@@ -211,20 +218,33 @@ class _NavDockState extends State<NavDock> with TickerProviderStateMixin {
                                       blur,
                                       Opacity(
                                         opacity: shown.clamp(0.0, 1.0),
-                                        child: FittedBox(
-                                          fit: BoxFit.fill,
-                                          child: SizedBox(width: menuW, height: menuH, child: _grid(context, actions, columns, tileH)),
+                                        // Laid out at final size and clipped, so text is never squashed.
+                                        child: OverflowBox(
+                                          minWidth: menuW,
+                                          maxWidth: menuW,
+                                          minHeight: menuH,
+                                          maxHeight: menuH,
+                                          child: _grid(context, actions, columns, tileH),
                                         ),
                                       ),
                                     ),
                                   ),
-                                if (!_open && dockFade > 0)
-                                  Positioned.fill(
-                                    child: Opacity(
-                                      opacity: dockFade,
-                                      child: OverflowBox(maxWidth: dockW, minWidth: dockW, maxHeight: _dockHeight, minHeight: _dockHeight, child: _bar(context, dockW)),
+                                // Stays mounted; inert and unread while the menu is open.
+                                Positioned.fill(
+                                  child: IgnorePointer(
+                                    ignoring: _open,
+                                    child: ExcludeSemantics(
+                                      excluding: _open,
+                                      child: Opacity(
+                                        opacity: dockFade,
+                                        child: _filtered(
+                                          reduce || !_open ? 0 : 8 * gone,
+                                          OverflowBox(maxWidth: dockW, minWidth: dockW, maxHeight: _dockHeight, minHeight: _dockHeight, child: _bar(context, dockW)),
+                                        ),
+                                      ),
                                     ),
                                   ),
+                                ),
                               ],
                             ),
                           ),
@@ -246,8 +266,12 @@ class _NavDockState extends State<NavDock> with TickerProviderStateMixin {
     );
   }
 
-  Widget _filtered(double sigma, Widget child) =>
-      sigma < .3 ? child : ImageFiltered(imageFilter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma), child: child);
+  // [enabled] rather than removing the filter keeps the subtree's state.
+  Widget _filtered(double sigma, Widget child) => ImageFiltered(
+        enabled: sigma >= .3,
+        imageFilter: ImageFilter.blur(sigmaX: sigma, sigmaY: sigma, tileMode: TileMode.decal),
+        child: child,
+      );
 
   Widget _grid(BuildContext context, List<(IconData, String, VoidCallback)> actions, int columns, double tileH) => Semantics(
         explicitChildNodes: true,

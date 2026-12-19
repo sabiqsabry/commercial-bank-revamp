@@ -93,22 +93,23 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
         onFocus={() => setHeld(true)}
         onBlur={() => setHeld(false)}
       >
-        <motion.div
-          className="slide-track"
-          animate={{ x: `${-index * 100}%` }}
-          transition={{ duration: calm ? 0 : 0.485, ease: ease.page }}
-          drag={calm ? false : 'x'}
-          dragConstraints={{ left: 0, right: 0 }}
-          dragDirectionLock
-          onDragEnd={(_, info) => Math.abs(info.offset.x) > 60 && go(index + (info.offset.x < 0 ? 1 : -1))}
-        >
-          {slides.map(({ title, body, Art }, i) => (
-            <section className="slide" key={title} aria-hidden={i !== index} inert={i !== index}>
-              {i === index ? <Art /> : <div className="art" />}
-              <h2>{title}</h2>
-              <p className="muted">{body}</p>
-            </section>
-          ))}
+        <motion.div className="slide-track" initial={false} animate={{ x: `${-index * 100}%` }} transition={{ duration: calm ? 0 : 0.485, ease: ease.page }}>
+          {/* The drag rests at zero here; the track outside it holds the slide position. */}
+          <motion.div
+            className="slide-drag"
+            drag={calm ? false : 'x'}
+            dragConstraints={{ left: 0, right: 0 }}
+            dragDirectionLock
+            onDragEnd={(_, info) => Math.abs(info.offset.x) > 60 && go(index + (info.offset.x < 0 ? 1 : -1))}
+          >
+            {slides.map(({ title, body, Art }, i) => (
+              <section className="slide" key={title} aria-hidden={i !== index} inert={i !== index}>
+                {i === index ? <Art /> : <div className="art" />}
+                <h2>{title}</h2>
+                <p className="muted">{body}</p>
+              </section>
+            ))}
+          </motion.div>
         </motion.div>
       </div>
       <div className="tour-actions">

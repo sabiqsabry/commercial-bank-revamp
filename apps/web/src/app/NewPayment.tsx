@@ -10,19 +10,27 @@ export const OPEN_EVENT = 'cb:new-payment';
 
 /** Shared state for both shapes of the morph: Esc closes, focus moves in and back out. */
 export function useMorphMenu() {
-  const [open, setOpen] = useState(false);
+  const [open, setShown] = useState(false);
+  // Keyboard opening and closing skip the morph: it is repeated, and focus must not wait for it.
+  const [instant, setInstant] = useState(false);
+  const setOpen = useCallback((next: boolean, byKey = false) => {
+    setInstant(byKey);
+    setShown(next);
+  }, []);
   const button = useRef<HTMLButtonElement>(null);
   const root = useRef<HTMLDivElement>(null);
-  const close = useCallback((restore = true) => {
-    setOpen(false);
+  const close = useCallback((restore = true, byKey = false) => {
+    setOpen(false, byKey);
     if (restore) button.current?.focus({ preventScroll: true });
-  }, []);
+  }, [setOpen]);
 
   useEffect(() => {
     if (!open) return;
-    const t = setTimeout(() => root.current?.querySelector<HTMLElement>('.menu-tile')?.focus({ preventScroll: true }), 130);
+    const focusFirst = () => root.current?.querySelector<HTMLElement>('.menu-tile')?.focus({ preventScroll: true });
+    if (instant) focusFirst();
+    const t = instant ? undefined : setTimeout(focusFirst, 130);
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close();
+      if (e.key === 'Escape') close(true, true);
       const tiles = [...(root.current?.querySelectorAll<HTMLElement>('.menu-tile') ?? [])];
       const i = tiles.indexOf(document.activeElement as HTMLElement);
       const step = ({ ArrowRight: 1, ArrowLeft: -1, ArrowDown: 4, ArrowUp: -4 } as Record<string, number>)[e.key];
@@ -39,23 +47,29 @@ export function useMorphMenu() {
       document.removeEventListener('keydown', key);
       document.removeEventListener('pointerdown', down);
     };
-  }, [open, close]);
+  }, [open, instant, close]);
 
-  return { open, setOpen, close, button, root };
+  return { open, instant, setOpen, close, button, root };
 }
 
 /** The tiles blur in once the surface has begun to grow (A2), and flash when pressed (A3). */
-export function MenuTiles({ onPick }: { onPick: () => void }) {
+export function MenuTiles({ onPick, instant }: { onPick: () => void; instant: boolean }) {
   const calm = useCalm();
   const navigate = useNavigate();
+  const blur = calm ? 'blur(0px)' : 'blur(10px)';
   return (
     <motion.div
       className="menu-tiles"
       role="group"
       aria-label="New payment"
-      initial={{ opacity: 0, filter: calm ? 'blur(0px)' : 'blur(10px)' }}
-      animate={{ opacity: 1, filter: 'blur(0px)', transition: calm ? { duration: 0.15 } : { delay: 0.115, duration: 0.16 } }}
-      exit={{ opacity: 0, filter: calm ? 'blur(0px)' : 'blur(10px)', transition: { duration: calm ? 0.1 : 0.05 } }}
+      variants={{
+        hidden: { opacity: 0, filter: blur },
+        shown: { opacity: 1, filter: 'blur(0px)', transition: calm ? { duration: 0.15 } : { delay: 0.115, duration: 0.16 } },
+        gone: (byKey: boolean) => ({ opacity: 0, filter: blur, transition: { duration: byKey ? 0 : calm ? 0.1 : 0.05 } }),
+      }}
+      initial={instant ? false : 'hidden'}
+      animate="shown"
+      exit="gone"
     >
       {paymentActions.map(({ to, label, icon: Icon }) => (
         <motion.button
@@ -76,13 +90,17 @@ export function MenuTiles({ onPick }: { onPick: () => void }) {
   );
 }
 
+/** The revealed panel is 420 x 228; SEED is the button-sized (164 x 44) corner it grows from. */
+const FULL = 'inset(0px 0px 0px 0px round 28px)';
+const SEED = 'inset(0px 0px 184px 256px round 22px)';
+
 /** Desktop and tablet: the button stays put (A1) and a panel grows out of it (A2). */
 export function NewPaymentButton() {
-  const { open, setOpen, close, button, root } = useMorphMenu();
+  const { open, instant, setOpen, close, button, root } = useMorphMenu();
   const calm = useCalm();
 
   useEffect(() => {
-    const on = () => setOpen(true);
+    const on = () => setOpen(true, true);
     window.addEventListener(OPEN_EVENT, on);
     return () => window.removeEventListener(OPEN_EVENT, on);
   }, [setOpen]);
@@ -96,30 +114,39 @@ export function NewPaymentButton() {
         aria-expanded={open}
         whileTap={calm ? undefined : { scale: 1.06 }}
         transition={{ type: 'spring', stiffness: 500, damping: 25 }}
-        onClick={() => setOpen(!open)}
+        onClick={(e) => setOpen(!open, e.detail === 0)}
       >
-        <motion.span className="plus" animate={{ rotate: open ? 45 : 0 }} transition={{ duration: calm ? 0 : 0.17 }}>
+        <motion.span className="plus" animate={{ rotate: open ? 45 : 0 }} transition={{ duration: calm || instant ? 0 : 0.17 }}>
           <Plus size={18} aria-hidden="true" />
         </motion.span>
         New payment
       </motion.button>
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            className="morph-panel"
-            initial={calm ? { opacity: 0, width: 420, height: 228 } : { opacity: 1, width: 164, height: 44 }}
-            animate={{ opacity: 1, width: 420, height: 228 }}
-            exit={
-              calm
-                ? { opacity: 0, transition: { duration: 0.15 } }
-                : { width: 164, height: 0, opacity: 0, transition: { height: spring.close, width: spring.closeW, opacity: { delay: 0.12, duration: 0.1 } } }
-            }
-            transition={calm ? { duration: 0.15 } : { width: spring.morphWCalm, height: spring.morphH }}
-          >
-            <MenuTiles onPick={() => close(false)} />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* A2: the panel is laid out at its final size and uncovered from the top right, so nothing reflows.
+          The shadow sits on this wrapper, outside the clip. */}
+      <div className="morph-shadow">
+        <AnimatePresence custom={instant}>
+          {open && (
+            <motion.div
+              className="morph-panel"
+              variants={{
+                hidden: calm ? { opacity: 0, clipPath: FULL } : { opacity: 1, clipPath: SEED },
+                shown: { opacity: 1, clipPath: FULL, transition: { duration: calm ? 0.15 : 0.25, ease: ease.out } },
+                gone: (byKey: boolean) =>
+                  byKey
+                    ? { opacity: 0, transition: { duration: 0 } }
+                    : calm
+                      ? { opacity: 0, pointerEvents: 'none', transition: { duration: 0.15 } }
+                      : { clipPath: SEED, opacity: 0, pointerEvents: 'none', transition: { duration: 0.16, ease: ease.out, opacity: { delay: 0.08, duration: 0.08 } } },
+              }}
+              initial={instant ? false : 'hidden'}
+              animate="shown"
+              exit="gone"
+            >
+              <MenuTiles instant={instant} onPick={() => close(false)} />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </div>
   );
 }
@@ -130,11 +157,11 @@ export function useDockMorph(barWidth: number, menuHeight: number) {
   const menu = useMorphMenu();
   const bar = { width: barWidth, height: 64 };
   const animate = menu.open
-    ? calm
+    ? calm || menu.instant
       ? { width: barWidth, height: menuHeight }
       : { width: [null, barWidth * 0.67, barWidth], height: [null, 96, menuHeight] }
     : bar;
-  const transition = calm
+  const transition = calm || menu.instant
     ? { duration: 0 }
     : menu.open
       ? {

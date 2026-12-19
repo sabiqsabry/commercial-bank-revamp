@@ -1,3 +1,5 @@
+import 'dart:ui' show lerpDouble;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
@@ -5,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../design/motion.dart';
 import '../../design/motion_widgets.dart';
+import '../../design/routes.dart';
 import '../../design/sheet.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
@@ -21,14 +24,13 @@ import 'txn_row.dart';
 String balanceText(BuildContext context, int minor, String currency) =>
     context.app.balancesHidden ? '$currency ••••••' : formatMoney(minor, currency: currency);
 
-/// B-D2: the card grows into the header (450 ms in, 350 ms back).
-Route<void> accountRoute(String id) => PageRouteBuilder<void>(
-  transitionDuration: Dur.hero,
-  reverseTransitionDuration: Dur.heroBack,
-  pageBuilder: (_, _, _) => AccountDetailPage(accountId: id),
+/// B-D2: the card grows into the header (450 ms in, 350 ms back). [heroTag]
+/// names the surface it grows from.
+Route<void> accountRoute(String id, {String? heroTag}) => ExpandRoute<void>(
+  builder: (_) => AccountDetailPage(accountId: id, heroTag: heroTag),
   // The page background covers the old screen first, then the content
   // arrives, so two screens of text are never legible on top of each other.
-  transitionsBuilder: (context, a, _, child) => Stack(
+  enter: (context, a, child) => Stack(
     fit: StackFit.expand,
     children: [
       FadeTransition(
@@ -46,24 +48,64 @@ Route<void> accountRoute(String id) => PageRouteBuilder<void>(
   ),
 );
 
+/// A list row on [surface] turning into the navy header, and back. The route
+/// animation runs 0 to 1 on the way in and 1 to 0 on the way back.
+Widget _rowFlight(BuildContext context, Animation<double> animation, HeroFlightDirection direction, BuildContext from, BuildContext to) {
+  final c = context.c;
+  return AnimatedBuilder(
+    animation: animation,
+    builder: (_, _) => DecoratedBox(
+      decoration: BoxDecoration(
+        color: Color.lerp(c.surface, c.navy, animation.value),
+        borderRadius: BorderRadius.circular(lerpDouble(R.lg, R.xl, animation.value)!),
+      ),
+    ),
+  );
+}
+
+/// The background shared between a list entry and the detail header.
+class AccountHero extends StatelessWidget {
+  const AccountHero({super.key, required this.tag, required this.color, this.radius = R.lg, this.fromRow = false});
+  final String tag;
+  final Color color;
+  final double radius;
+
+  /// True when the other end is a Home row rather than a navy card.
+  final bool fromRow;
+
+  @override
+  Widget build(BuildContext context) => HeroMode(
+    enabled: !context.reduceMotion,
+    child: Hero(
+      tag: tag,
+      transitionOnUserGestures: true,
+      createRectTween: (a, b) => RectTween(begin: a, end: b),
+      flightShuttleBuilder: fromRow ? _rowFlight : null,
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(radius)),
+      ),
+    ),
+  );
+}
+
 /// The surface shared between the list card and the detail header.
 class AccountSurface extends StatelessWidget {
-  const AccountSurface({super.key, required this.account, required this.child, this.radius = R.lg, this.onTap});
+  const AccountSurface({super.key, required this.account, required this.child, this.radius = R.lg, this.onTap, this.heroTag});
   final Account account;
   final Widget child;
   final double radius;
   final VoidCallback? onTap;
+  final String? heroTag;
 
   @override
   Widget build(BuildContext context) => Stack(
     children: [
       Positioned.fill(
-        child: Hero(
-          tag: 'account-${account.id}',
-          createRectTween: (a, b) => RectTween(begin: a, end: b),
-          child: DecoratedBox(
-            decoration: BoxDecoration(color: context.c.navy, borderRadius: BorderRadius.circular(radius)),
-          ),
+        child: AccountHero(
+          tag: heroTag ?? 'account-${account.id}',
+          color: context.c.navy,
+          radius: radius,
+          fromRow: heroTag != null,
         ),
       ),
       Material(
@@ -135,8 +177,9 @@ class AccountsPage extends StatelessWidget {
 enum _Direction { all, moneyIn, moneyOut }
 
 class AccountDetailPage extends StatefulWidget {
-  const AccountDetailPage({super.key, required this.accountId});
+  const AccountDetailPage({super.key, required this.accountId, this.heroTag});
   final String accountId;
+  final String? heroTag;
   @override
   State<AccountDetailPage> createState() => _AccountDetailPageState();
 }
@@ -257,6 +300,7 @@ class _AccountDetailPageState extends State<AccountDetailPage> {
                   child: AccountSurface(
                     account: a,
                     radius: R.xl,
+                    heroTag: widget.heroTag,
                     child: SafeArea(
                       bottom: false,
                       child: Centered(

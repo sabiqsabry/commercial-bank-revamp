@@ -3,14 +3,11 @@
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 44px; padding: 8px 18px; border: 1px solid var(--control-border); border-radius: var(--r-md);
   background: var(--c-surface); color: var(--c-ink); font-weight: 600; text-decoration: none; text-align: center;
-  transition: background-color 200ms, color 200ms, border-color 200ms, transform 100ms;
+  transition: background-color 200ms, color 200ms, border-color 200ms, transform var(--press);
 }
-.btn:hover:not(:disabled) { background: var(--c-surface-alt); }
-.btn:active:not(:disabled) { transform: scale(0.98); }
 .btn-label { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .btn-label.is-busy { visibility: hidden; }
 .btn-primary { background: var(--c-primary); border-color: var(--c-primary); color: var(--c-on-primary); }
-.btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
 .btn-ghost { border-color: transparent; background: transparent; color: var(--c-primary); }
 .btn-danger { color: var(--c-error); border-color: var(--c-error); }
 .btn:disabled { background: var(--c-surface-alt); border-color: var(--c-line); color: var(--c-muted); }
@@ -26,7 +23,6 @@
   position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; flex: none;
   border: 0; border-radius: var(--r-pill); background: transparent;
 }
-.icon-btn:hover:not(:disabled) { background: var(--c-surface-alt); }
 .icon-btn:disabled { color: var(--c-muted); opacity: 0.5; }
 .badge { position: absolute; top: 4px; right: 3px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--c-error); color: var(--c-surface); font-size: 0.75rem; font-weight: 700; line-height: 18px; text-align: center; }
 
@@ -96,7 +92,6 @@ legend, .legend-like { padding: 0; margin-bottom: 6px; font-size: 0.875rem; font
 
 .list > li + li { border-top: 1px solid var(--c-line); }
 .list-row { display: flex; align-items: center; gap: var(--s-md); width: 100%; min-height: 60px; padding: 10px var(--s-xl); border: 0; background: none; color: inherit; text-align: left; text-decoration: none; }
-a.list-row:hover, button.list-row:hover { background: var(--c-surface-alt); }
 a.list-row:focus-visible, button.list-row:focus-visible { outline-offset: -3px; }
 .list-row > svg { flex: none; }
 .list-row .grow, .list-row .right { display: flex; flex-direction: column; }
@@ -144,7 +139,6 @@ table { width: 100%; border-collapse: collapse; }
 .txns tr > :last-child, .records tr > :last-child { padding-right: var(--s-xl); }
 .txns tbody tr:last-child td, .records tbody tr:last-child td { border-bottom: 0; }
 .txns tbody tr { cursor: pointer; }
-.txns tbody tr:hover { background: var(--c-surface-alt); }
 .txns .right, .records .right { text-align: right; }
 .t-title .cat-icon { vertical-align: middle; margin-right: var(--s-md); }
 .t-date { white-space: nowrap; font-size: 0.875rem; }
@@ -184,7 +178,7 @@ table { width: 100%; border-collapse: collapse; }
 /* Overlays */
 .overlay { border: 0; padding: 0; margin: 0; width: 100%; height: 100%; max-width: none; max-height: none; background: transparent; color: var(--c-ink); overflow: hidden; }
 .overlay::backdrop { background: transparent; }
-.overlay[open] { position: fixed; inset: 0; display: block; }
+.overlay[open] { position: fixed; inset: 0; display: block; z-index: 80; }
 .scrim { position: absolute; inset: 0; background: var(--scrim); }
 .sheet { position: absolute; display: flex; flex-direction: column; background: var(--c-surface); box-shadow: var(--shadow-float); }
 .overlay-drawer .sheet { top: 0; right: 0; bottom: 0; width: min(460px, 100%); border-radius: var(--r-xl) 0 0 var(--r-xl); border-left: 1px solid var(--c-line); }
@@ -201,11 +195,27 @@ table { width: 100%; border-collapse: collapse; }
 .popover-start { left: 0; transform-origin: top left; }
 .popover-head { padding: 8px 12px; border-bottom: 1px solid var(--c-line); margin-bottom: 4px; white-space: nowrap; }
 .menu-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 12px; border: 0; border-radius: var(--r-sm); background: none; text-align: left; }
-.menu-item:hover { background: var(--c-surface-alt); }
 .menu-item[aria-pressed='true'] { background: var(--c-primary-soft); font-weight: 650; }
 
 .toast-region { position: fixed; z-index: 90; left: 0; right: 0; bottom: 24px; display: flex; justify-content: center; pointer-events: none; padding: 0 16px; }
 .toast { display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: var(--r-md); background: var(--c-ink); color: var(--c-surface); font-weight: 550; box-shadow: var(--shadow-float); }
+
+/* Hover only where there is a pointer that hovers: on touch it would stick after the tap. */
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover:not(:disabled) { background: var(--c-surface-alt); }
+  .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+  .icon-btn:hover:not(:disabled) { background: var(--c-surface-alt); }
+  a.list-row:hover, button.list-row:hover { background: var(--c-surface-alt); }
+  .txns tbody tr:hover { background: var(--c-surface-alt); }
+  .menu-item:not([aria-pressed='true']):hover { background: var(--c-surface-alt); }
+}
+
+/* Press feedback. Controls give a little; rows only change tint. */
+.icon-btn, .chip, .hero-btn, .affix-btn, .avatar, .status, .switch { transition: transform var(--press); }
+.btn:active:not(:disabled), .icon-btn:active:not(:disabled), .chip:active:not(:disabled), .hero-btn:active,
+.affix-btn:active, .avatar:active, button.status:active, .switch:active:not(:disabled),
+.segmented button:active > span:last-child, .languages button:active:not(:disabled), .column:active { transform: scale(0.97); }
+.icon-btn:active:not(:disabled), a.list-row:active, button.list-row:active, .txns tbody tr:active, .menu-item:active, .choice:active:not(.is-off) { background: var(--c-surface-alt); }
 
 /* Animated primitives */
 .roll { display: inline-flex; white-space: pre; }

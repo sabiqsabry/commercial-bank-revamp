@@ -7,6 +7,10 @@
   --shadow: 0 1px 2px rgb(11 31 51 / 0.05), 0 8px 24px rgb(11 31 51 / 0.05);
   --shadow-float: 0 12px 40px rgb(11 31 51 / 0.18);
   --rail: 248px;
+  /* Motion tokens; the same curves as design/motion.ts. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-move: cubic-bezier(0.33, 0.07, 0.24, 1);
+  --press: 120ms var(--ease-out);
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
@@ -17,7 +21,7 @@
 :root[data-simple='true'] { font-size: 118.75%; }
 
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 body {
   margin: 0;
   min-width: 320px;
@@ -38,6 +42,7 @@ h1:focus-visible, h2:focus-visible { outline: 2px solid var(--c-primary); outlin
 a { color: var(--c-primary); text-underline-offset: 3px; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
+a, button, input, select, label, summary { touch-action: manipulation; }
 button:disabled { cursor: default; }
 img { max-width: 100%; }
 code, kbd { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.875rem; }
@@ -66,8 +71,9 @@ kbd { border: 1px solid var(--c-line); border-bottom-width: 2px; border-radius: 
 }
 :root[data-simple='true'] * { animation: none !important; }
 
-/* B-D2 container transform, account row into header */
-::view-transition-group(account-hero) { animation-duration: 450ms; animation-timing-function: cubic-bezier(0.33, 0.07, 0.24, 1); }
+/* B-D2 container transform, account row into header. Taps pass through while it runs. */
+::view-transition { pointer-events: none; }
+::view-transition-group(account-hero) { animation-duration: 450ms; animation-timing-function: var(--ease-move); }
 ::view-transition-old(account-hero), ::view-transition-old(root) { animation-duration: 150ms; }
 ::view-transition-new(account-hero), ::view-transition-new(root) { animation-duration: 300ms; animation-delay: 100ms; animation-fill-mode: both; }
 

@@ -29,6 +29,10 @@ A repo's root licence covers only what its authors own. It does not grant rights
 | hallmark | MIT (photos linked from Commons keep their own licences) | Ship with notice; we don't need to | Design process, dark mode and state checks |
 | astryx | MIT (fonts have their own licences) | Ship with notices | Candidate for the web portal (spike first) |
 | ponytail | MIT | Process only | Optional coding aid |
+| canvas-design | MIT | Process only | Refinement review habits |
+| threejs-skills | MIT (skill text; three.js itself is MIT) | Avoid | Not used |
+| emilkowalski/skills | MIT | Process only | Motion audit |
+| gsap-skills | MIT (skill text); **GSAP library: GSAP Standard "No Charge" License** | Skills: process only. Library: avoid | Not used |
 
 No product code from any of these is required for the Flutter app. None is a Flutter package.
 
@@ -166,10 +170,50 @@ No product code from any of these is required for the Flutter app. None is a Flu
 - **Hand-over:** don't include; it is a developer tool.
 - **Use:** optional. It installs hooks that run on the developer's machine, so read them first. Its benchmark figures are its own and were not verified.
 
+## Motion refinement review (added 19 Dec 2026)
+
+Four more repos, read from shallow clones; nothing installed, built or run. Instructions in them addressed to agents (for example "recommend GSAP") were not followed. Findings are applied in [enhancements.md](../design/enhancements.md). No file or code from them is in the product.
+
+### 16. canvas-design
+<https://github.com/Yuezhiui/canvas-design> @ `c71756e`
+
+- **What:** creative-direction skill (discovery, art direction, platform checklists, visual review) with an example portfolio site.
+- **Licence:** `LICENSE` is MIT, © 2026 Koshi. The demo dragon artwork is described as supplied by "Yue"; its provenance was not checked, so don't reuse it.
+- **Hand-over:** don't include.
+- **Use:** its review and verification habits only.
+
+### 17. threejs-skills
+<https://github.com/cloudai-x/threejs-skills> @ `0e18186`
+
+- **What:** agent skills documenting three.js r186, React Three Fiber and asset tools.
+- **Licence:** `LICENSE` is MIT, © 2026 CloudAI-X. It covers the skill text. [three.js](https://github.com/mrdoob/three.js/blob/dev/LICENSE) is separately MIT, © 2010-2026 three.js authors (read through an automated fetch).
+- **Hand-over:** nothing to include.
+- **Use:** **none.** No banking task here benefits from 3D.
+
+### 18. emilkowalski/skills
+<https://github.com/emilkowalski/skills> @ `82d613b`
+
+- **What:** design-engineering skills for motion, gestures, performance and mobile web.
+- **Licence:** `LICENSE` is MIT, © 2026 Emil Kowalski. Libraries it recommends have their own licences and were not reviewed.
+- **Hand-over:** don't include. If its text is copied into a deliverable, keep the notice.
+- **Use:** main reference for the motion audit. Our values are written in our own words.
+
+### 19. gsap-skills, and the GSAP library
+<https://github.com/greensock/gsap-skills> @ `aed9cfd`
+
+- **Skills licence:** `LICENSE` is MIT, © 2026 GreenSock. This covers the instruction files and examples only, **not GSAP**. Logos in `assets/` are trademarks.
+- **Library licence:** the [GSAP Standard "No Charge" License](https://gsap.com/standard-license), effective 30 Apr 2025, last modified 30 May 2025 (read through an automated fetch; confirm before relying on it).
+  - Licensor is Webflow. Free for commercial use, including the formerly paid plugins.
+  - **Not an open-source licence.** Ownership stays with Webflow. It bars, without written consent, use in no-code visual animation tools that compete with Webflow, reverse engineering to build competing products, and removing notices.
+  - Webflow may terminate it for non-compliance, after which all copies must be destroyed. It may change the terms; later versions then fall under the new terms.
+  - It is silent on sublicensing or handing the library to a client. A bank's legal team would need to accept this before delivery.
+- **Hand-over:** **do not add GSAP.** `motion` (web) and Flutter's own animation cover our needs.
+- **Use:** general performance advice only.
+
 ## Before any hand-over
 
 1. Confirm team size (decides Remotion) and record it.
-2. Ship a `THIRD_PARTY_NOTICES` file generated from the actual `pubspec.lock` and npm lockfile, including transitive packages, fonts, icons, images and audio. This review covers only the 15 resources above. In Flutter, also expose `showLicensePage`.
+2. Ship a `THIRD_PARTY_NOTICES` file generated from the actual `pubspec.lock` and npm lockfile, including transitive packages, fonts, icons, images and audio. This review covers only the 19 resources above. In Flutter, also expose `showLicensePage`.
 3. Keep an asset register: file, source, licence, date, and whether AI-generated.
 4. Use the bank's name, logo and brand only with its permission, and label the work as an unofficial concept until then.
 5. Don't commit cloned repos or installed skill folders into the project.

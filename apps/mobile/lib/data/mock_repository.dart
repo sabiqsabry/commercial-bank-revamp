@@ -307,6 +307,9 @@ class MockBankingRepository extends BankingRepository {
     final receipt = Receipt(reference: reference, request: r, quote: q, createdAt: _now, scheduled: later);
     _receipts[r.requestId] = receipt;
     notifyListeners();
+    // Demo hook, as on the web: a note of "timeout" shows the unknown-result
+    // screen after the money has moved.
+    if (r.note?.trim().toLowerCase() == 'timeout') throw const OutcomeUnknownException();
     return receipt;
   }
 

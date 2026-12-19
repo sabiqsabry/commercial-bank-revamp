@@ -96,7 +96,7 @@ export function Ring({ value, label, size = 112, children }: { value: number; la
           transform="rotate(-90 50 50)"
           initial={{ pathLength: calm ? v : 0 }}
           animate={{ pathLength: v }}
-          transition={{ duration: calm ? 0 : 0.9, ease: ease.ring }}
+          transition={{ duration: calm ? 0 : 0.6, ease: ease.ring }}
         />
       </svg>
       <div className="ring-center" aria-hidden="true">
@@ -115,7 +115,7 @@ export function Progress({ value, label }: { value: number; label: string }) {
       <motion.span
         initial={{ scaleX: calm ? v : 0 }}
         animate={{ scaleX: v }}
-        transition={{ duration: calm ? 0 : 0.8, ease: ease.ring }}
+        transition={{ duration: calm ? 0 : 0.6, ease: ease.ring }}
       />
     </div>
   );

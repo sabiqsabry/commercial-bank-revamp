@@ -1,6 +1,7 @@
 /// Plays the key animations while tool/record.sh records the simulator.
 library;
 
+import 'package:combank_refresh/features/cards/card_art.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -27,6 +28,12 @@ void main() {
     await tap(t, find.byKey(const ValueKey('tab-Cards')), 1500);
     await t.fling(find.byType(PageView), const Offset(-300, 0), 900);
     await wait(t, 1500);
+    await t.fling(find.byType(PageView), const Offset(300, 0), 900);
+    await wait(t, 1500);
+    // Card grows into its page, then an edge swipe brings it back.
+    await tap(t, find.byType(CardArt).first, 1500);
+    await t.timedDragFrom(const Offset(5, 500), const Offset(320, 0), const Duration(milliseconds: 700));
+    await wait(t, 1500);
     await tap(t, find.byKey(const ValueKey('tab-Home')), 1200);
     await t.drag(find.byKey(const ValueKey('home-scroll')), const Offset(0, -250));
     await wait(t, 800);
@@ -37,6 +44,9 @@ void main() {
     await tap(t, find.byKey(const ValueKey('tab-Pay')), 1200);
     await tap(t, find.text('To someone'), 1200);
     await tap(t, find.byKey(const ValueKey('payee-picker')), 1500);
+    // A short drag springs back.
+    await t.timedDrag(find.text('Choose a payee'), const Offset(0, 90), const Duration(milliseconds: 500));
+    await wait(t, 1200);
     await tap(t, find.text('Kasun Fernando').last, 1200);
     await tap(t, find.byKey(const ValueKey('amount-field')), 1200);
     for (final k in ['2', '5', '0', '0']) {

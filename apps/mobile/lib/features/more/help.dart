@@ -13,6 +13,7 @@ class HelpPage extends StatelessWidget {
     ('My card is lost or stolen', 'Open Cards, choose the card and select Block. To pause it while you look, use Freeze.'),
     ('How long does a transfer take?', 'Within ComBank and CEFTS arrive in seconds. SLIPS arrives the next working day. RTGS arrives the same working day if sent early.'),
     ('What are the fees?', 'The fee is shown before you confirm. The amounts in this concept are illustrative; check the bank’s current tariff.'),
+    ('How do I try the unknown-result screen?', 'Demo only: type “timeout” as the note on a transfer.'),
     ('Is this the bank’s app?', 'No. It is an unofficial redesign concept with made-up data. It is not connected to any bank.'),
   ];
 

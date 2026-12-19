@@ -36,7 +36,12 @@ abstract final class Curvez {
   static const push = Cubic(.4, 0, .2, 1); // B7
   static const move = Cubic(.33, .07, .24, 1); // B-D1
   static const out = Cubic(.2, .8, .2, 1);
+  static const press = Cubic(.23, 1, .32, 1);
 }
+
+/// Popovers and menus open inside a route, newest last. Back closes the newest
+/// one before it does anything else.
+final openOverlays = <VoidCallback>[];
 
 abstract final class Dur {
   static const press = Duration(milliseconds: 133);

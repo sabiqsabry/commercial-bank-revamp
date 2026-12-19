@@ -128,14 +128,21 @@ class _HomePageState extends State<HomePage> {
       SectionHeader('Accounts', action: 'See all', onAction: () => push(context, const AccountsPage())),
       RowGroup(children: [
         for (final a in repo.accounts)
-          AppRow(
-            title: a.name,
-            subtitle: maskNumber(a.number),
-            leading: IconBadge(accountIcon(a.type), size: 40),
-            value: balanceText(context, a.available, a.currency),
-            chevron: true,
-            onTap: () => Navigator.push(context, accountRoute(a.id)),
-          ),
+          Stack(children: [
+            // The row's surface grows into the account header.
+            Positioned.fill(child: AccountHero(tag: 'home-account-${a.id}', color: context.c.surface, radius: 0, fromRow: true)),
+            Material(
+              type: MaterialType.transparency,
+              child: AppRow(
+                title: a.name,
+                subtitle: maskNumber(a.number),
+                leading: IconBadge(accountIcon(a.type), size: 40),
+                value: balanceText(context, a.available, a.currency),
+                chevron: true,
+                onTap: () => Navigator.push(context, accountRoute(a.id, heroTag: 'home-account-${a.id}')),
+              ),
+            ),
+          ]),
       ]),
     ]);
   }

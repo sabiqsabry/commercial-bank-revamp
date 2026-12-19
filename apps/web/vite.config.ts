@@ -45,5 +45,11 @@ export default defineConfig({
   plugins: [react(), tokens(), csp],
   server: { host: 'localhost', port: 5173, strictPort: true },
   preview: { host: 'localhost', port: 4173, strictPort: true },
-  build: { assetsInlineLimit: 0, chunkSizeWarningLimit: 700 },
+  build: {
+    assetsInlineLimit: 0,
+    rollupOptions: {
+      // Libraries change far less often than the app, so they are cached on their own.
+      output: { manualChunks: (id) => (/node_modules\/(react|react-dom|react-router|scheduler|motion|motion-dom|motion-utils|framer-motion)\//.test(id) ? 'vendor' : undefined) },
+    },
+  },
 });

@@ -1,5 +1,5 @@
-import { motion } from 'motion/react';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { animate, motion, useMotionValue, type PanInfo } from 'motion/react';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { ChevronDown, ChevronLeft, ChevronRight, CreditCard, Eye, Gauge, ShieldAlert, Snowflake, Wifi } from 'lucide-react';
 import logo from '../../assets/logo.svg';
@@ -53,8 +53,38 @@ function Carousel({ cards, index, onChange }: { cards: Card[]; index: number; on
     return () => o.disconnect();
   }, []);
   const slide = Math.min(360, width * 0.86);
-  const go = (i: number) => onChange(Math.max(0, Math.min(cards.length - 1, i)));
-  const transition = { duration: calm ? 0 : 0.5, ease: ease.move };
+  // Arrow keys change card at once; only pointer changes slide (500 ms).
+  const [byKey, setByKey] = useState(false);
+  const clamp = (i: number) => Math.max(0, Math.min(cards.length - 1, i));
+  const go = (i: number, key = false) => {
+    setByKey(key);
+    onChange(clamp(i));
+  };
+  const duration = calm || byKey ? 0 : 0.5;
+  const slot = (i: number) => (width - slide) / 2 - i * (slide + 16);
+  const x = useMotionValue(0);
+  const settle = (to: number) => animate(x, to, { duration, ease: ease.move });
+  const placed = useRef(false);
+  const target = slot(index);
+  useLayoutEffect(() => {
+    if (!width) return;
+    if (!placed.current) {
+      placed.current = true;
+      x.set(target);
+      return;
+    }
+    const controls = animate(x, target, { duration, ease: ease.move });
+    return () => controls.stop();
+  }, [target, width, duration, x]);
+
+  // A short drag or a slow one returns to its slot; distance or a flick changes card.
+  const dragged = useRef(false);
+  const release = (_: unknown, { offset, velocity }: PanInfo) => {
+    const move = offset.x < -50 || velocity.x < -400 ? 1 : offset.x > 50 || velocity.x > 400 ? -1 : 0;
+    const next = clamp(index + move);
+    if (next === index) settle(slot(index));
+    else go(next);
+  };
 
   return (
     <div
@@ -63,22 +93,22 @@ function Carousel({ cards, index, onChange }: { cards: Card[]; index: number; on
       aria-roledescription="carousel"
       aria-label="Your cards"
       onKeyDown={(e) => {
-        if (e.key === 'ArrowLeft') go(index - 1);
-        if (e.key === 'ArrowRight') go(index + 1);
+        if (e.key === 'ArrowLeft') go(index - 1, true);
+        if (e.key === 'ArrowRight') go(index + 1, true);
       }}
     >
       <div className="carousel-view" ref={view}>
         {width > 0 && (
           <motion.div
             className="carousel-track"
-            initial={false}
-            animate={{ x: (width - slide) / 2 - index * (slide + 16) }}
-            transition={transition}
+            style={{ x }}
             drag="x"
-            dragConstraints={{ left: (width - slide) / 2 - (cards.length - 1) * (slide + 16), right: (width - slide) / 2 }}
+            dragConstraints={{ left: slot(cards.length - 1), right: slot(0) }}
             dragElastic={0.15}
             dragMomentum={false}
-            onDragEnd={(_, info) => Math.abs(info.offset.x) > 50 && go(index + (info.offset.x < 0 ? 1 : -1))}
+            onPointerDownCapture={() => (dragged.current = false)}
+            onDragStart={() => (dragged.current = true)}
+            onDragEnd={release}
           >
             {cards.map((card, i) => (
               <motion.button
@@ -89,9 +119,10 @@ function Carousel({ cards, index, onChange }: { cards: Card[]; index: number; on
                 aria-pressed={i === index}
                 aria-label={`${card.label}, ending ${card.last4}, ${status(card)}`}
                 initial={false}
-                animate={{ rotate: calm || i === index ? 0 : i < index ? -8 : 8 }}
-                transition={{ ...transition, duration: calm ? 0 : 0.6 }}
-                onClick={() => go(i)}
+                animate={{ rotate: calm || i === index ? 0 : i < index ? -4 : 4 }}
+                transition={{ duration: calm || byKey ? 0 : 0.6, ease: ease.move }}
+                // The click that ends a drag is not a choice of card.
+                onClick={(e) => (e.detail === 0 || !dragged.current) && go(i, e.detail === 0)}
               >
                 <CardFace card={card} />
               </motion.button>

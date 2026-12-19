@@ -1,8 +1,8 @@
-import { AnimatePresence, motion } from 'motion/react';
-import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { AnimatePresence, motion, useDragControls, useIsPresent } from 'motion/react';
+import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { CircleCheck, X } from 'lucide-react';
 import { useCalm } from '../app/prefs';
-import { spring } from './motion';
+import { ease, spring } from './motion';
 
 export function useMedia(query: string) {
   const [match, setMatch] = useState(() => matchMedia(query).matches);
@@ -42,17 +42,51 @@ function SheetBody({ onClose, title, children, kind = 'drawer' }: SheetProps) {
   const id = useId();
   const [opener] = useState(() => document.activeElement as HTMLElement | null);
 
+  const present = useIsPresent();
+  const controls = useDragControls();
+
+  // While the panel leaves, the dialog stops being modal and inert, so the page takes the next tap and
+  // focus is already back. It becomes modal again if it is reopened before it has gone.
   useLayoutEffect(() => {
     const d = ref.current;
-    if (d && !d.open) d.showModal();
+    if (!d) return;
+    if (present) {
+      if (d.matches(':modal')) return;
+      d.inert = false;
+      d.close();
+      d.showModal();
+    } else {
+      d.inert = true;
+      d.close();
+      d.show();
+      opener?.focus?.({ preventScroll: true });
+    }
+  }, [present, opener]);
+
+  // Removed without an exit (the screen around it went away).
+  useLayoutEffect(() => {
+    const d = ref.current;
     return () => {
-      d?.close();
+      if (!d?.matches(':modal')) return;
+      d.close();
       opener?.focus?.({ preventScroll: true });
     };
   }, [opener]);
 
+  // The handle and the header drag the phone sheet down; the body keeps its own scrolling.
+  const swipe = phone && kind === 'drawer' && !calm;
+  const startDrag = (e: ReactPointerEvent) => {
+    if (swipe && !(e.target as Element).closest('button')) controls.start(e);
+  };
+
   const hidden = calm || kind === 'dialog' ? { opacity: 0, scale: calm ? 1 : 0.96 } : phone ? { y: '100%' } : { x: '100%' };
   const shown = { opacity: 1, scale: 1, x: 0, y: 0 };
+  // A confirmation leaves as quickly as a popover; drawers and sheets keep their spring.
+  const leave = calm
+    ? { ...hidden, transition: { duration: 0.15 } }
+    : kind === 'dialog'
+      ? { opacity: 0, scale: 0.97, transition: { duration: 0.13, ease: ease.out } }
+      : { ...hidden, transition: { type: 'spring' as const, stiffness: 280, damping: 32, restDelta: 1 } };
   const transition = calm ? { duration: 0.15 } : kind === 'dialog' ? { duration: 0.2 } : phone ? spring.sheet : spring.drawer;
 
   return (
@@ -65,34 +99,29 @@ function SheetBody({ onClose, title, children, kind = 'drawer' }: SheetProps) {
         onClose();
       }}
     >
-      <motion.div className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} onClick={onClose} />
+      <motion.div className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: kind === 'dialog' ? 0.13 : 0.25 }} onClick={onClose} />
       <motion.div
         className="sheet"
         initial={hidden}
         animate={shown}
-        exit={{ ...hidden, transition: calm ? { duration: 0.15 } : { type: 'spring', stiffness: 280, damping: 32, restDelta: 1 } }}
+        exit={leave}
         transition={transition}
-        drag={phone && kind === 'drawer' && !calm ? 'y' : false}
+        drag={swipe ? 'y' : false}
+        dragControls={controls}
         dragConstraints={{ top: 0, bottom: 0 }}
         dragElastic={{ top: 0, bottom: 0.6 }}
         onDragEnd={(_, info) => (info.offset.y > 110 || info.velocity.y > 600) && onClose()}
         dragListener={false}
       >
-        {kind === 'drawer' && <span className="grab" aria-hidden="true" />}
-        <header className="sheet-head">
+        {kind === 'drawer' && <span className="grab" aria-hidden="true" onPointerDown={startDrag} />}
+        <header className="sheet-head" onPointerDown={startDrag}>
           <h2 id={id}>{title}</h2>
           <button type="button" className="icon-btn" aria-label="Close" onClick={onClose}>
             <X size={20} aria-hidden="true" />
           </button>
         </header>
-        <motion.div
-          className="sheet-body"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: calm ? 0 : 0.12, duration: calm ? 0.15 : 0.3 }}
-        >
-          {children}
-        </motion.div>
+        {/* One entrance per container: the content arrives with the panel. */}
+        <div className="sheet-body">{children}</div>
       </motion.div>
     </dialog>
   );
@@ -151,7 +180,7 @@ export function Popover({ trigger, label, children, align = 'end' }: {
             aria-label={label}
             initial={{ opacity: 0, scale: calm ? 1 : 0.96 }}
             animate={{ opacity: 1, scale: 1, transition: { duration: 0.2 } }}
-            exit={{ opacity: 0, transition: { duration: 0.13 } }}
+            exit={{ opacity: 0, pointerEvents: 'none', transition: { duration: 0.13 } }}
           >
             {children(close)}
           </motion.div>

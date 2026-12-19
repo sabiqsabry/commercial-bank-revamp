@@ -1,8 +1,7 @@
 import { motion } from 'motion/react';
-import { useMemo, useState, type FormEvent, type MouseEvent } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { useMemo, useState, type FormEvent } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { ArrowLeft, ArrowLeftRight, Copy, Eye, EyeOff, FileDown, Search, SlidersHorizontal } from 'lucide-react';
-import { useCalm } from '../../app/prefs';
 import { useBank, useRepo } from '../../data/context';
 import { balanceSeries, categoryNames } from '../../domain/analytics';
 import { formatDate, formatMoney, formatShortDate, isoDay, maskAccount, parseMoney } from '../../domain/format';
@@ -10,33 +9,16 @@ import type { Account, Transaction } from '../../domain/models';
 import { LineChart, Sparkline, useEntrance } from '../../design/anim';
 import { Sheet, useAction, useToast } from '../../design/overlays';
 import { Balance, Button, Empty, Notice, PageHead, Panel, Segmented, SelectField, TextField, TxnTable } from '../../design/ui';
+import { useArrived, useExpand } from '../shared/expand';
 import { downloadText } from '../shared/files';
 import { TransactionDrawer } from '../shared/TransactionDrawer';
-
-/** B-D2: the chosen row grows into the account header where the browser can do it, 450 ms. */
-function useExpand() {
-  const navigate = useNavigate();
-  const calm = useCalm();
-  return (e: MouseEvent<HTMLElement>, to: string) => {
-    if (calm || !document.startViewTransition || e.metaKey || e.ctrlKey || e.shiftKey) return;
-    e.preventDefault();
-    const el = e.currentTarget.closest<HTMLElement>('[data-expand]')!;
-    el.style.viewTransitionName = 'account-hero';
-    const t = document.startViewTransition(
-      () => new Promise<void>((done) => {
-        void navigate(to);
-        setTimeout(done, 40);
-      }),
-    );
-    void t.finished.finally(() => (el.style.viewTransitionName = ''));
-  };
-}
 
 export function Accounts() {
   const { accounts, transactions } = useBank();
   const repo = useRepo();
   const expand = useExpand();
   const rise = useEntrance('accounts');
+  useArrived();
   return (
     <>
       <PageHead title="Accounts" sub="Balances and 30-day trend.">
@@ -45,7 +27,7 @@ export function Accounts() {
       <ul className="stack account-list">
         {accounts.map((a, i) => (
           <motion.li key={a.id} {...rise(i)}>
-            <Link className="account-row panel" data-expand to={`/accounts/${a.id}`} onClick={(e) => expand(e, `/accounts/${a.id}`)}>
+            <Link className="account-row panel" data-account={a.id} to={`/accounts/${a.id}`} onClick={(e) => expand(e, `/accounts/${a.id}`)}>
               <span className="account-name">
                 <strong>{a.name}</strong>
                 <span className="muted small num">{maskAccount(a.number)} · {a.branch}</span>
@@ -158,6 +140,9 @@ export function AccountDetail() {
   const [more, setMore] = useState(false);
   const [limit, setLimit] = useState(PAGE);
 
+  useArrived();
+  const expand = useExpand();
+
   const own = useMemo(() => (account ? transactions.filter((t) => t.accountId === account.id) : transactions), [account, transactions]);
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -193,7 +178,7 @@ export function AccountDetail() {
 
   return (
     <>
-      <Link className="back" to="/accounts"><ArrowLeft size={18} aria-hidden="true" /> Accounts</Link>
+      <Link className="back" to="/accounts" onClick={account ? (e) => expand(e, '/accounts', account.id) : undefined}><ArrowLeft size={18} aria-hidden="true" /> Accounts</Link>
       <PageHead title={account?.name ?? 'All transactions'}>
         {account && (
           <>

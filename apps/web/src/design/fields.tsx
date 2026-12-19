@@ -5,7 +5,7 @@ import { formatMoney, parseMoney } from '../domain/format';
 import { useCalm } from '../app/prefs';
 import { cx } from './ui';
 
-/** Amount entry. The large echo below builds digit by digit (B-B9, 120 ms) and never delays typing. */
+/** Amount entry. The echo below groups the digits and changes at once: nothing moves while typing. */
 export function AmountField({ label, value, onChange, onBlur, error, hint, quick, inputRef }: {
   label: string;
   value: string;
@@ -17,7 +17,6 @@ export function AmountField({ label, value, onChange, onBlur, error, hint, quick
   inputRef?: Ref<HTMLInputElement>;
 }) {
   const id = useId();
-  const calm = useCalm();
   const cents = parseMoney(value);
   const echo = cents === null || cents === 0 ? '' : formatMoney(cents);
   const tidy = () => {
@@ -42,13 +41,7 @@ export function AmountField({ label, value, onChange, onBlur, error, hint, quick
           aria-describedby={`${id}-msg`}
         />
       </div>
-      <div className="amount-echo num" aria-hidden="true">
-        {[...echo].map((c, i) => (
-          <motion.span key={`${i}-${c}`} initial={calm ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.12 }}>
-            {c === ' ' ? '\u00a0' : c}
-          </motion.span>
-        ))}
-      </div>
+      <div className="amount-echo num" aria-hidden="true">{echo}</div>
       {error ? (
         <p className="field-error" id={`${id}-msg`} role="alert">
           <CircleAlert size={15} aria-hidden="true" />
@@ -94,7 +87,7 @@ export function OtpField({ value, onChange, error }: { value: string; onChange: 
           <span key={i} aria-hidden="true" className={cx('otp-box', focus && i === Math.min(value.length, 5) && 'is-caret')}>
             <AnimatePresence>
               {value[i] && (
-                <motion.b initial={calm ? false : { opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}>
+                <motion.b initial={calm ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.08 }}>
                   {value[i]}
                 </motion.b>
               )}

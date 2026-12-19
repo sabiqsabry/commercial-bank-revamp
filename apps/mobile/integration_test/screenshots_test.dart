@@ -9,13 +9,18 @@ import 'package:combank_refresh/features/auth/onboarding.dart';
 import 'package:combank_refresh/features/cards/cards_page.dart';
 import 'package:combank_refresh/features/deposits/deposits_page.dart';
 import 'package:combank_refresh/features/insights/insights_page.dart';
+import 'package:combank_refresh/design/feedback.dart';
 import 'package:combank_refresh/features/more/about.dart';
+import 'package:combank_refresh/features/more/help.dart';
 import 'package:combank_refresh/features/more/limits.dart';
 import 'package:combank_refresh/features/more/notifications.dart';
 import 'package:combank_refresh/features/more/profile.dart';
 import 'package:combank_refresh/features/more/security.dart';
 import 'package:combank_refresh/features/more/settings.dart';
 import 'package:combank_refresh/features/pay/bills.dart';
+import 'package:combank_refresh/features/pay/card_payment.dart';
+import 'package:combank_refresh/features/pay/payees.dart';
+import 'package:combank_refresh/features/pay/review.dart';
 import 'package:combank_refresh/features/pay/qr_page.dart';
 import 'package:combank_refresh/features/pay/scheduled_page.dart';
 import 'package:flutter/material.dart';
@@ -94,6 +99,23 @@ void main() {
       await page('36-settings', const SettingsPage());
       await page('37-about', const AboutPage());
       await page('38-onboarding', Onboarding(onDone: () {}));
+      await page('39-help', const HelpPage());
+      await page('39b-payees', const PayeesPage());
+      await page('39c-card-payment', const CardPaymentPage());
+      await page('39d-password', const PasswordPage());
+      await page('39e-unknown', const UnknownResultPage(accountId: 'acc-sav'));
+
+      await tap(t, find.byKey(const ValueKey('tab-Cards')));
+      await t.fling(find.byType(PageView), const Offset(300, 0), 900);
+      await wait(t, 1200);
+      await tap(t, find.byType(StatusPopover<CardStatus>));
+      await shot(t, '$m-39f-popover');
+      await t.tapAt(const Offset(20, 300));
+      await wait(t);
+      await tap(t, find.text('Limits'));
+      await shot(t, '$m-39g-limit-sheet');
+      await tap(t, find.byTooltip('Close'));
+      await tap(t, find.byKey(const ValueKey('tab-Home')));
 
       // The full transfer.
       await tap(t, find.byKey(const ValueKey('tab-Pay')));

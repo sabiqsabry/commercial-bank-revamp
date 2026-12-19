@@ -135,6 +135,18 @@ void main() {
     await expectLater(repo.addPayee(name: 'Sample Person', nickname: '', bank: 'Union Bank', account: '12345678'), throwsA(isA<BankingException>()));
   });
 
+  test('a note of "timeout" moves the money, keeps the receipt and reports an unknown result', () async {
+    final before = repo.account('acc-sav').available;
+    final request = PaymentRequest(
+        requestId: 'slow', kind: PaymentKind.own, fromAccountId: 'acc-sav', toAccountId: 'acc-cur', toName: 'Current', toDetail: 'own', amount: 500, note: ' TimeOut');
+    await expectLater(repo.submit(request), throwsA(isA<OutcomeUnknownException>()));
+    expect(repo.account('acc-sav').available, before - 500);
+    // A retry with the same id returns the receipt and does not pay again.
+    final receipt = await repo.submit(request);
+    expect(receipt.request.requestId, 'slow');
+    expect(repo.account('acc-sav').available, before - 500);
+  });
+
   test('sign-in and code checks', () async {
     await repo.signIn('demo', 'demo1234');
     await repo.verifyOtp('123456');

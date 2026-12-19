@@ -97,7 +97,9 @@ function Flow({ title, sub, children, again }: Props & { again: () => void }) {
       }
     });
 
-  const index = steps.findIndex(([s]) => s === step);
+  // An unknown outcome is not a receipt: the stepper stays on Authorise.
+  const at = unknown ? 'auth' : step;
+  const index = steps.findIndex(([s]) => s === at);
   const total = draft ? draft.request.amount + draft.fee : 0;
 
   const receiptRows = (r: Receipt): (readonly [string, string])[] => [
@@ -115,7 +117,7 @@ function Flow({ title, sub, children, again }: Props & { again: () => void }) {
       <PageHead title={title} sub={step === 'form' ? sub : undefined} />
       <ol className="stepper" aria-label="Progress">
         {steps.map(([s, label], i) => (
-          <li key={s} aria-current={s === step ? 'step' : undefined} className={cx(i <= index && 'is-on')}>{label}</li>
+          <li key={s} aria-current={s === at ? 'step' : undefined} className={cx(i <= index && 'is-on')}>{label}</li>
         ))}
         <motion.li aria-hidden="true" className="stepper-bar" animate={{ scaleX: (index + 1) / steps.length }} transition={{ duration: calm ? 0 : 0.485, ease: ease.page }} />
       </ol>
@@ -147,7 +149,7 @@ function Flow({ title, sub, children, again }: Props & { again: () => void }) {
 
         {step === 'auth' && draft && (
           // B-B7: the authorise step rises, marking a change of mode
-          <motion.div key="auth" initial={calm ? { opacity: 0 } : { opacity: 0, y: 140 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} transition={{ duration: calm ? 0.15 : 0.5, ease: ease.push }}>
+          <motion.div key="auth" initial={calm ? { opacity: 0 } : { opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} transition={{ duration: calm ? 0.15 : 0.3, ease: ease.out }}>
             <Panel className="auth-panel">
               <DrawnIcon paths={shieldPaths} />
               <h2 ref={focusHead} tabIndex={-1}>Authorise this payment</h2>
@@ -195,10 +197,10 @@ function Flow({ title, sub, children, again }: Props & { again: () => void }) {
               {receipt.status === 'scheduled' && receipt.request.when.type !== 'now' && (
                 <p className="muted">First payment on {formatDate(receipt.request.when.date)}. No money has moved yet.</p>
               )}
-              {/* B-B12: the receipt builds, 200 ms each, 50 ms apart */}
+              {/* B-B12: the receipt builds, 200 ms each, 30 ms apart, all settled by 500 ms */}
               <dl className="facts">
                 {receiptRows(receipt).map(([k, v], i) => (
-                  <motion.div key={k} initial={calm ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2, delay: 0.2 + i * 0.05 }}>
+                  <motion.div key={k} initial={calm ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2, delay: Math.min(0.1 + i * 0.03, 0.3) }}>
                     <dt>{k}</dt>
                     <dd>{v}</dd>
                   </motion.div>

@@ -31,7 +31,7 @@ test('simulated biometric signs in, and can be cancelled with focus returned', a
   await page.addInitScript(() => localStorage.setItem('cb.onboarded', '1'));
   await page.goto('/');
   const button = page.getByRole('button', { name: /fingerprint or face/ });
-  await button.click();
+  await button.press('Enter'); // Safari does not focus on click
   await expect(page.getByRole('dialog', { name: 'Confirm it’s you' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);

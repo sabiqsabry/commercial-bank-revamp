@@ -46,7 +46,7 @@ test('history search, filters, detail drawer and statement download', async ({ p
   await page.getByRole('searchbox', { name: 'Search history' }).fill('netflix');
   await expect(page.getByRole('status').filter({ hasText: 'transaction' })).toContainText(/^\d{1,2} transactions?/);
   const first = page.getByRole('button', { name: 'Netflix' }).first();
-  await first.click();
+  await first.press('Enter'); // Safari does not focus on click, so open by keyboard to check focus return
   const drawer = page.getByRole('dialog', { name: 'Transaction details' });
   await expect(drawer).toContainText('Reference');
   const receipt = page.waitForEvent('download');
@@ -132,6 +132,7 @@ test('reduced motion: final values at once, no movement, no autoplay', async ({ 
   await expect(page.getByRole('heading', { level: 1, name: /Nethmi/ })).toBeVisible();
   await nav(page, 'Insights');
   const first = page.locator('.totals dd').first();
+  await expect(first.locator('[aria-hidden]')).toContainText('LKR'); // written just after the page mounts
   const value = await first.innerText();
   await page.waitForTimeout(800);
   expect(await first.innerText()).toBe(value);

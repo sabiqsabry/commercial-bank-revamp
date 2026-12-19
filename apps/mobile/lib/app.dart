@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'design/motion.dart';
 import 'design/theme.dart';
@@ -22,8 +23,24 @@ class BankApp extends StatefulWidget {
   State<BankApp> createState() => _BankAppState();
 }
 
-class _BankAppState extends State<BankApp> {
+class _BankAppState extends State<BankApp> with WidgetsBindingObserver {
   final _navigator = GlobalKey<NavigatorState>();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // MediaQuery does not carry iOS Reduce Motion, so nothing else rebuilds us.
+  @override
+  void didChangeAccessibilityFeatures() => setState(() {});
 
   @override
   Widget build(BuildContext context) => AppScope(
@@ -41,15 +58,25 @@ class _BankAppState extends State<BankApp> {
               final media = MediaQuery.of(context);
               var scale = media.textScaler.scale(16) / 16;
               if (widget.state.simpleView) scale = scale * 1.15 < 1.2 ? 1.2 : scale * 1.15;
+              // One flag for the whole app: Android's "remove animations", iOS
+              // Reduce Motion, and the simple view (as on the web).
+              final calm = media.disableAnimations ||
+                  WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.reduceMotion ||
+                  widget.state.simpleView;
               return MediaQuery(
-                data: media.copyWith(textScaler: TextScaler.linear(scale.clamp(.85, 2.0))),
-                child: SessionGuard(
-                  active: widget.state.signedIn,
-                  onExpired: () {
-                    _navigator.currentState?.popUntil((r) => r.isFirst);
-                    widget.state.signOut();
-                  },
-                  child: child!,
+                data: media.copyWith(textScaler: TextScaler.linear(scale.clamp(.85, 2.0)), disableAnimations: calm),
+                // Status bar icons follow the theme. Without this, pages with no
+                // app bar keep the white icons left behind by the navy header.
+                child: AnnotatedRegion<SystemUiOverlayStyle>(
+                  value: Theme.of(context).brightness == Brightness.light ? SystemUiOverlayStyle.dark : SystemUiOverlayStyle.light,
+                  child: SessionGuard(
+                    active: widget.state.signedIn,
+                    onExpired: () {
+                      _navigator.currentState?.popUntil((r) => r.isFirst);
+                      widget.state.signOut();
+                    },
+                    child: child!,
+                  ),
                 ),
               );
             },

@@ -24,7 +24,8 @@ export const ease = {
   push: [0.4, 0, 0.2, 1] as Bezier,
   move: [0.33, 0.07, 0.24, 1] as Bezier,
   ring: [0.45, 0, 0.63, 0.94] as Bezier,
-  out: [0.2, 0.8, 0.2, 1] as Bezier,
+  /** Enter, exit and press. The same curve as --ease-out in base.css */
+  out: [0.23, 1, 0.32, 1] as Bezier,
   splashRise1: [0.65, 0.94, 1, 0.97] as Bezier,
   splashRise2: [0.52, 0.43, 0.63, 0.6] as Bezier,
   splashWiden: [0.88, 0.58, 0.72, 0.24] as Bezier,

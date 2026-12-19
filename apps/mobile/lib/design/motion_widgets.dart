@@ -23,16 +23,20 @@ class Entrance extends StatefulWidget {
 class _EntranceState extends State<Entrance> with SingleTickerProviderStateMixin {
   late final _c = AnimationController(vsync: this, duration: Duration(milliseconds: 860 + widget.index * 40));
   bool _started = false;
+  // Fixed at the start: the stagger below must match the duration chosen here,
+  // even if the motion setting changes while the screen is alive.
+  late final bool _calm;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
+    _calm = context.reduceMotion;
     if (!widget.play) {
       _c.value = 1;
     } else {
-      if (context.reduceMotion) _c.duration = const Duration(milliseconds: 150);
+      if (_calm) _c.duration = const Duration(milliseconds: 150);
       _c.forward();
     }
   }
@@ -45,7 +49,7 @@ class _EntranceState extends State<Entrance> with SingleTickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) {
-    final reduce = context.reduceMotion;
+    final reduce = _calm || !widget.play;
     final start = reduce ? 0.0 : widget.index * 40 / _c.duration!.inMilliseconds;
     final fade = CurvedAnimation(parent: _c, curve: Interval(start, 1, curve: Curvez.enter));
     final rise = CurvedAnimation(parent: _c, curve: Interval(start, math.min(1, start + .76), curve: Curvez.rise));

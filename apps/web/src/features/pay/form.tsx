@@ -1,7 +1,6 @@
 import { useCallback, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useBank } from '../../data/context';
 import { formatMoney, maskAccount } from '../../domain/format';
-import { Roll } from '../../design/anim';
 import { Balance, Facts, Panel, SelectField } from '../../design/ui';
 import { usePrefs } from '../../app/prefs';
 
@@ -68,7 +67,7 @@ export function FormLayout({ children, available, limitLeft, amount, fee, extra 
               ['Available to spend', <Balance key="a" cents={available} />],
               limitLeft !== undefined && ['Daily limit left', formatMoney(limitLeft)],
               ['Fee', formatMoney(fee)],
-              ['Total', <Roll key="t" text={formatMoney(amount + fee)} />],
+              ['Total', formatMoney(amount + fee)],
             ]}
           />
           {extra}

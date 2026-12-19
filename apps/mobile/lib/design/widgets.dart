@@ -1,6 +1,7 @@
 /// Core reusable components.
 library;
 
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -32,6 +33,46 @@ class ConceptLabel extends StatelessWidget {
         textAlign: TextAlign.center,
         style: context.text.labelSmall!.tint(color ?? context.c.muted),
       );
+}
+
+/// Controls press in (M13): 100 ms down, 160 ms up. Driven by the raw pointer,
+/// so it answers on touch-down even when an [InkWell] wins the tap.
+class PressScale extends StatefulWidget {
+  const PressScale({super.key, required this.child, this.scale = .97, this.enabled = true, this.down = const Duration(milliseconds: 100)});
+  final Widget child;
+  final double scale;
+  final bool enabled;
+  final Duration down;
+  @override
+  State<PressScale> createState() => _PressScaleState();
+}
+
+class _PressScaleState extends State<PressScale> {
+  Offset? _from;
+
+  void _set(Offset? from) {
+    if (mounted && from != _from) setState(() => _from = from);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pressed = _from != null && widget.enabled && !context.reduceMotion;
+    return Listener(
+      onPointerDown: (e) => _set(e.position),
+      // A finger that moves is scrolling, not pressing.
+      onPointerMove: (e) {
+        if (_from != null && (e.position - _from!).distance > kTouchSlop) _set(null);
+      },
+      onPointerUp: (_) => _set(null),
+      onPointerCancel: (_) => _set(null),
+      child: AnimatedScale(
+        scale: pressed ? widget.scale : 1,
+        duration: pressed ? widget.down : const Duration(milliseconds: 160),
+        curve: Curvez.press,
+        child: widget.child,
+      ),
+    );
+  }
 }
 
 class AppCard extends StatelessWidget {
@@ -257,8 +298,6 @@ class AppButton extends StatefulWidget {
 }
 
 class _AppButtonState extends State<AppButton> {
-  bool _down = false;
-
   @override
   Widget build(BuildContext context) {
     final c = context.c;
@@ -275,13 +314,8 @@ class _AppButtonState extends State<AppButton> {
       button: true,
       enabled: enabled,
       label: widget.busy ? '${widget.label}, working' : null,
-      child: GestureDetector(
-        onTapDown: enabled ? (_) => setState(() => _down = true) : null,
-        onTapCancel: () => setState(() => _down = false),
-        onTapUp: (_) => setState(() => _down = false),
-        child: AnimatedScale(
-          scale: _down && !context.reduceMotion ? .97 : 1,
-          duration: const Duration(milliseconds: 80),
+      child: PressScale(
+          enabled: enabled,
           child: AnimatedContainer(
             duration: context.motion(const Duration(milliseconds: 200)),
             constraints: const BoxConstraints(minHeight: 54),
@@ -320,7 +354,6 @@ class _AppButtonState extends State<AppButton> {
               ),
             ),
           ),
-        ),
       ),
     );
   }
@@ -339,7 +372,9 @@ class CircleIconButton extends StatelessWidget {
         button: true,
         label: label,
         excludeSemantics: true,
-        child: Tooltip(
+        onTap: onPressed,
+        child: PressScale(
+          child: Tooltip(
           message: label,
           excludeFromSemantics: true,
           child: Material(
@@ -371,6 +406,7 @@ class CircleIconButton extends StatelessWidget {
             ),
           ),
         ),
+        ),
       );
 }
 
@@ -389,7 +425,8 @@ class Choice extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      child: Material(
+      child: PressScale(
+        child: Material(
         color: selected ? c.primary : c.surface,
         shape: StadiumBorder(side: BorderSide(color: selected ? c.primary : c.line)),
         child: InkWell(
@@ -410,6 +447,7 @@ class Choice extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }

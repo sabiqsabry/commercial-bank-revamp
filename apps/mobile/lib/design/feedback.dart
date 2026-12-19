@@ -132,13 +132,15 @@ class _KeyState extends State<_Key> with SingleTickerProviderStateMixin {
         label: widget.k == 'del' ? 'Delete' : (widget.k == '.' ? 'Decimal point' : widget.k),
         excludeSemantics: true,
         onTap: widget.onTap,
-        child: GestureDetector(
+        child: Listener(
+          // The flash starts on touch-down; the digit still commits on tap.
+          onPointerDown: (_) {
+            if (widget.flash && !context.reduceMotion) _c.forward(from: 0);
+          },
+          child: GestureDetector(
           key: ValueKey('key-${widget.k}'),
           behavior: HitTestBehavior.opaque,
-          onTap: () {
-            if (widget.flash && !context.reduceMotion) _c.forward(from: 0);
-            widget.onTap();
-          },
+          onTap: widget.onTap,
           child: SizedBox(
             height: widget.height,
             child: Stack(
@@ -166,6 +168,7 @@ class _KeyState extends State<_Key> with SingleTickerProviderStateMixin {
               ],
             ),
           ),
+        ),
         ),
       );
 }
@@ -397,24 +400,33 @@ class _StatusPopoverState<T> extends State<StatusPopover<T>> with SingleTickerPr
     _c = AnimationController(vsync: this, duration: Dur.fadeIn, reverseDuration: Dur.fadeOut);
   }
 
+  bool _isOpen = false;
+
   @override
   void dispose() {
+    openOverlays.remove(_close);
     _c.dispose();
     super.dispose();
   }
 
   void _open() {
+    openOverlays.add(_close);
+    setState(() => _isOpen = true);
     _portal.show();
     _c.forward();
   }
 
   Future<void> _close() async {
-    await _c.reverse();
-    if (mounted) _portal.hide();
+    openOverlays.remove(_close);
+    setState(() => _isOpen = false);
+    await _c.reverse().orCancel.catchError((_) {});
+    if (mounted && !_isOpen) _portal.hide();
   }
 
   @override
-  Widget build(BuildContext context) => CompositedTransformTarget(
+  Widget build(BuildContext context) => PopScope(
+        canPop: !_isOpen,
+        child: CompositedTransformTarget(
         link: _link,
         child: OverlayPortal(
           controller: _portal,
@@ -511,5 +523,6 @@ class _StatusPopoverState<T> extends State<StatusPopover<T>> with SingleTickerPr
             ),
           ),
         ),
+      ),
       );
 }

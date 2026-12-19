@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../design/feedback.dart';
 import '../../design/motion.dart';
 import '../../design/motion_widgets.dart';
+import '../../design/routes.dart';
 import '../../design/sheet.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
@@ -101,10 +102,20 @@ class _CardsPageState extends State<CardsPage> {
                     },
                     child: Padding(
                       padding: const EdgeInsets.all(4),
-                      child: GestureDetector(
-                        onTap: () => Navigator.push(context, _cardRoute(cards[i].id)),
-                        child: Center(
-                          child: Hero(tag: 'card-${cards[i].id}', child: CardArt(cards[i], number: i == _index ? _revealed : null)),
+                      child: MergeSemantics(
+                        child: Semantics(
+                          button: true,
+                          hint: 'Card payments',
+                          child: GestureDetector(
+                            onTap: () => Navigator.push(context, _cardRoute(cards[i].id)),
+                            child: Center(
+                              child: PressScale(
+                                scale: .98,
+                                down: const Duration(milliseconds: 120),
+                                child: _cardHero(context, cards[i].id, CardArt(cards[i], number: i == _index ? _revealed : null)),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -349,12 +360,14 @@ class _Snap extends PageScrollPhysics {
   SpringDescription get spring => const SpringDescription(mass: 1, stiffness: 129, damping: 19.7);
 }
 
-Route<void> _cardRoute(String id) => PageRouteBuilder<void>(
-      transitionDuration: Dur.hero,
-      reverseTransitionDuration: Dur.heroBack,
-      pageBuilder: (_, _, _) => CardDetailPage(cardId: id),
-      transitionsBuilder: (_, a, _, child) =>
-          FadeTransition(opacity: CurvedAnimation(parent: a, curve: const Interval(0, .7, curve: Curvez.move)), child: child),
+Widget _cardHero(BuildContext context, String id, Widget child) => HeroMode(
+      enabled: !context.reduceMotion,
+      child: Hero(tag: 'card-$id', transitionOnUserGestures: true, child: child),
+    );
+
+Route<void> _cardRoute(String id) => ExpandRoute<void>(
+      builder: (_) => CardDetailPage(cardId: id),
+      enter: (_, a, child) => FadeTransition(opacity: CurvedAnimation(parent: a, curve: const Interval(0, .7, curve: Curvez.move)), child: child),
     );
 
 class CardDetailPage extends StatelessWidget {
@@ -372,7 +385,7 @@ class CardDetailPage extends StatelessWidget {
       title: card.label,
       children: [
         const SizedBox(height: S.sm),
-        Hero(tag: 'card-${card.id}', child: CardArt(card)),
+        _cardHero(context, card.id, CardArt(card)),
         const SectionHeader('Card payments'),
         if (txns.isEmpty)
           const EmptyState(icon: LucideIcons.creditCard, title: 'No payments to show', message: 'Payments made with this card will appear here.')

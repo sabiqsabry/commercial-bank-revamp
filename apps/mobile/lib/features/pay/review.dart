@@ -9,6 +9,7 @@ import '../../design/code_field.dart';
 import '../../design/feedback.dart';
 import '../../design/motion.dart';
 import '../../design/motion_widgets.dart';
+import '../../design/share.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets.dart';
@@ -129,7 +130,7 @@ class AuthorisePage extends StatefulWidget {
 
 class _AuthorisePageState extends State<AuthorisePage> {
   final _code = TextEditingController();
-  bool _useCode = false, _busy = false, _unknown = false;
+  bool _useCode = false, _busy = false;
   String? _error;
 
   @override
@@ -151,14 +152,10 @@ class _AuthorisePageState extends State<AuthorisePage> {
       if (!mounted) return;
       HapticFeedback.mediumImpact();
       Navigator.of(context).pushAndRemoveUntil(VerticalPush(ReceiptPage(receipt: receipt)), (r) => r.isFirst);
-    } on OutcomeUnknownException catch (e) {
-      if (mounted) {
-        setState(() {
-          _error = e.message;
-          _unknown = true;
-          _busy = false;
-        });
-      }
+    } on OutcomeUnknownException {
+      // The whole flow is replaced: nothing left behind can send it again.
+      if (!mounted) return;
+      Navigator.of(context).pushAndRemoveUntil(VerticalPush(UnknownResultPage(accountId: widget.request.fromAccountId)), (r) => r.isFirst);
     } on BankingException catch (e) {
       if (mounted) {
         setState(() {
@@ -179,16 +176,7 @@ class _AuthorisePageState extends State<AuthorisePage> {
         subtitle: '${formatMoney(context.repo.quote(r).total)} to ${r.toName}',
         children: [
           const SizedBox(height: S.lg),
-          if (_unknown) ...[
-            const Notice('Do not send it again until you have checked.', icon: LucideIcons.triangleAlert),
-            ErrorText(_error!),
-            const SizedBox(height: S.lg),
-            AppButton('View transaction history', onPressed: () {
-              final shell = Navigator.of(context);
-              shell.popUntil((r) => r.isFirst);
-              shell.push(MaterialPageRoute(builder: (_) => AccountDetailPage(accountId: r.fromAccountId)));
-            }),
-          ] else if (!_useCode) ...[
+          if (!_useCode) ...[
             AppCard(
               padding: const EdgeInsets.all(S.xl),
               child: Column(
@@ -233,6 +221,62 @@ class _AuthorisePageState extends State<AuthorisePage> {
       ),
     );
   }
+}
+
+/// The bank did not answer, so the money may or may not have moved. The only
+/// ways out are the history and Home: there is no way back to "Send".
+class UnknownResultPage extends StatelessWidget {
+  const UnknownResultPage({super.key, required this.accountId});
+  final String accountId;
+
+  void _home(BuildContext context) {
+    context.app.goTo(0);
+    Navigator.of(context).popUntil((r) => r.isFirst);
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _home(context);
+        },
+        child: Scaffold(
+          body: SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(S.lg, S.xxxl, S.lg, S.lg),
+              children: [
+                Centered(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(child: IconBadge(LucideIcons.circleQuestionMark, size: 88, color: context.c.warning)),
+                      const SizedBox(height: S.lg),
+                      Semantics(
+                        header: true,
+                        liveRegion: true,
+                        child: Text('We can’t confirm this yet', textAlign: TextAlign.center, style: context.text.titleLarge),
+                      ),
+                      const SizedBox(height: S.lg),
+                      Notice(
+                        'Do not send it again. The bank did not answer in time. The money may or may not have left your account. Check the transaction history first.',
+                        icon: LucideIcons.triangleAlert,
+                        color: context.c.warning,
+                      ),
+                      const SizedBox(height: S.xl),
+                      AppButton('Open transaction history', key: const ValueKey('unknown-history'), onPressed: () {
+                        Navigator.of(context).pushAndRemoveUntil(
+                            MaterialPageRoute<void>(builder: (_) => AccountDetailPage(accountId: accountId)), (r) => r.isFirst);
+                      }),
+                      const SizedBox(height: S.sm),
+                      AppButton('Go to Home', key: const ValueKey('unknown-home'), kind: ButtonKind.secondary, onPressed: () => _home(context)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
 }
 
 class ReceiptPage extends StatefulWidget {
@@ -341,12 +385,22 @@ class _ReceiptPageState extends State<ReceiptPage> with SingleTickerProviderStat
                                       toast(context, 'Reference copied.');
                                     },
                                   ),
-                                  TextButton.icon(
+                                  Builder(builder: (context) => TextButton.icon(
                                     style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
                                     icon: const Icon(LucideIcons.share2, size: 18),
                                     label: const Text('Share'),
-                                    onPressed: () => toast(context, 'Sharing is not connected in this demo.'),
-                                  ),
+                                    onPressed: () => shareReceipt(context, [
+                                      ('Status', title),
+                                      ('Amount', formatMoney(r.amount)),
+                                      ('Reference', receipt.reference),
+                                      ('From', '${from.name} ${maskNumber(from.number)}'),
+                                      ('To', '${r.toName}, ${r.toDetail}'),
+                                      ('Fee', receipt.quote.fee == 0 ? 'No fee' : formatMoney(receipt.quote.fee)),
+                                      ('Total', formatMoney(receipt.quote.total)),
+                                      (receipt.scheduled ? 'Runs' : 'Arrives', receipt.scheduled ? formatDate(r.date!) : receipt.quote.arrival),
+                                      ('Confirmed', formatDateTime(receipt.createdAt)),
+                                    ]),
+                                  )),
                                 ],
                               ),
                             ),

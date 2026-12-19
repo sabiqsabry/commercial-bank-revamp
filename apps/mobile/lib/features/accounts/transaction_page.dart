@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../design/share.dart';
 import '../../design/theme.dart';
 import '../../design/tokens.dart';
 import '../../design/widgets.dart';
@@ -21,7 +22,18 @@ class TransactionPage extends StatelessWidget {
     final account = context.repo.account(txn.accountId);
     return PageFrame(
       title: 'Transaction',
-      footer: AppButton('Share receipt', icon: LucideIcons.share2, kind: ButtonKind.secondary, onPressed: () => toast(context, 'Sharing is not connected in this demo.')),
+      footer: Builder(
+        builder: (context) => AppButton('Share receipt', icon: LucideIcons.share2, kind: ButtonKind.secondary, onPressed: () => shareReceipt(context, [
+              (txn.isCredit ? 'Money in' : 'Money out', SignedAmount.text(txn.amount, currency: account.currency)),
+              ('Name', txn.title),
+              ('Status', txn.status == 'completed' ? 'Completed' : txn.status),
+              ('Date and time', formatDateTime(txn.date)),
+              (txn.isCredit ? 'Into' : 'From', '${account.name} ${maskNumber(account.number)}'),
+              ('Method', txn.method),
+              if (txn.fee > 0) ('Fee included', formatMoney(txn.fee)),
+              ('Reference', txn.reference),
+            ])),
+      ),
       children: [
         const SizedBox(height: S.lg),
         Center(child: IconBadge(categoryIcon(txn.category), size: 64)),

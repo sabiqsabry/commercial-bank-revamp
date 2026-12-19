@@ -12,7 +12,7 @@ import { Popover, Sheet, usePhone } from '../design/overlays';
 import { cx, IconButton } from '../design/ui';
 import { isActive, railItems } from './nav';
 import { MenuTiles, NewPaymentButton, OPEN_EVENT, useDockMorph } from './NewPayment';
-import { usePrefs } from './prefs';
+import { useCalm, usePrefs } from './prefs';
 import { useSession } from './session';
 
 export function Credit() {
@@ -42,7 +42,7 @@ function Rail({ path }: { path: string }) {
                 <Link to={to} aria-current={active ? 'page' : undefined} title={label}>
                   {active && (
                     <motion.span layoutId="rail-lens" className="lens" transition={spring.lens}>
-                      <motion.span key={path} initial={{ scaleY: 1 }} animate={{ scaleY: [1, 1.3, 1] }} transition={{ duration: 0.3 }} />
+                      <motion.span initial={{ scaleY: 1 }} animate={{ scaleY: [1, 1.3, 1] }} transition={{ duration: 0.3 }} />
                     </motion.span>
                   )}
                   <Icon size={20} aria-hidden="true" />
@@ -151,7 +151,8 @@ function BottomBar({ path }: { path: string }) {
     return () => window.removeEventListener('resize', on);
   }, []);
   const barWidth = Math.min(width - 24, 440);
-  const { open, setOpen, close, button, root, animate, transition } = useDockMorph(barWidth, 208);
+  const { open, instant, setOpen, close, button, root, animate, transition } = useDockMorph(barWidth, 208);
+  const calm = useCalm();
   const [more, setMore] = useState(false);
   const navigate = useNavigate();
 
@@ -171,7 +172,7 @@ function BottomBar({ path }: { path: string }) {
           aria-label="Main"
           inert={open}
           animate={{ opacity: open ? 0 : 1, filter: open ? 'blur(8px)' : 'blur(0px)' }}
-          transition={{ duration: 0.08 }}
+          transition={{ duration: instant ? 0 : 0.08 }}
           style={{ width: barWidth }}
         >
           {items.map((item) =>
@@ -179,7 +180,7 @@ function BottomBar({ path }: { path: string }) {
               <Link key={item.to} to={item.to} aria-current={isActive(path, item.to) ? 'page' : undefined}>
                 {isActive(path, item.to) && (
                   <motion.span layoutId="bar-lens" className="lens" transition={spring.lens}>
-                    <motion.span key={path} animate={{ scaleY: [1, 1.3, 1] }} transition={{ duration: 0.3 }} />
+                    <motion.span animate={{ scaleY: [1, 1.3, 1] }} transition={{ duration: 0.3 }} />
                   </motion.span>
                 )}
                 <item.icon size={20} aria-hidden="true" />
@@ -197,7 +198,7 @@ function BottomBar({ path }: { path: string }) {
         </motion.nav>
         {open && (
           <div className="dock-menu" style={{ width: barWidth }}>
-            <MenuTiles onPick={() => close(false)} />
+            <MenuTiles instant={instant} onPick={() => close(false)} />
           </div>
         )}
       </motion.div>
@@ -207,11 +208,11 @@ function BottomBar({ path }: { path: string }) {
         className={cx('dock-action', open && 'is-open')}
         aria-label={open ? 'Close payment menu' : 'New payment'}
         aria-expanded={open}
-        whileTap={{ scale: 1.29 }}
+        whileTap={calm ? undefined : { scale: 1.29 }}
         transition={{ type: 'spring', stiffness: 240, damping: 16 }}
-        onClick={() => setOpen(!open)}
+        onClick={(e) => setOpen(!open, e.detail === 0)}
       >
-        <motion.span animate={{ rotate: open ? 45 : 0 }} transition={{ duration: 0.17 }}>
+        <motion.span animate={{ rotate: open ? 45 : 0 }} transition={{ duration: calm || instant ? 0 : 0.17 }}>
           <Plus size={24} aria-hidden="true" />
         </motion.span>
       </motion.button>

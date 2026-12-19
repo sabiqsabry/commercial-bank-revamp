@@ -50,6 +50,7 @@ void main() {
     'own': () => const TransferForm.own(),
     'review': () => ReviewPage(request: long),
     'authorise': () => AuthorisePage(request: long),
+    'unknown result': () => const UnknownResultPage(accountId: 'acc-sav'),
     'bills': () => const BillsPage(),
     'card payment': () => const CardPaymentPage(),
     'qr': () => const QrPage(),
