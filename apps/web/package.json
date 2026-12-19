@@ -1,0 +1,47 @@
+{
+  "name": "combank-web-concept",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "UNOFFICIAL ComBank online banking redesign concept (web). Demo data only.",
+  "scripts": {
+    "sync": "node ../../shared/sync.mjs",
+    "dev": "npm run sync && vite",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run",
+    "build": "npm run sync && npm run typecheck && vite build",
+    "preview": "vite preview",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource/noto-sans-sinhala": "^5.3.1",
+    "@fontsource/noto-sans-tamil": "^5.3.1",
+    "lucide-react": "^1.94.0",
+    "motion": "^12.43.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^7.18.8"
+  },
+  "overrides": {
+    "eslint-plugin-react-hooks": {
+      "eslint": "$eslint"
+    }
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react-swc": "^4.3.3",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^17.15.0",
+    "typescript": "5.9",
+    "typescript-eslint": "^8.76.0",
+    "vite": "^7.3.8",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,7 @@
+# Real customer data: never commit
+combank current look/
+.DS_Store
+node_modules/
+dist/
+build/
+.dart_tool/

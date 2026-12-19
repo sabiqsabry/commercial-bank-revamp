@@ -1,0 +1,6 @@
+#include "Generated.xcconfig"
+
+// Xcode 27 lipo rejects a two-architecture -verify_arch, which Flutter 3.44 uses.
+// Build the simulator for arm64 only (Apple silicon). Remove on Intel Macs.
+ARCHS[sdk=iphonesimulator*]=arm64
+EXCLUDED_ARCHS[sdk=iphonesimulator*]=x86_64
