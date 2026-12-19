@@ -1,116 +1,67 @@
-# Demo videos
+# Concept film: "Everyday banking, made easier"
 
-Three demo videos for the ComBank Refresh concept. **Unofficial redesign concept, demo data only.**
-Plan: [docs/video/plan.md](../docs/video/plan.md). No app footage is recorded yet, so videos show
-placeholders where clips will go.
+`renders/combank-concept-film.mp4`: one film, 1920×1080, 60 fps, 3 minutes.
+**Unofficial redesign concept, demo data only.** Brief: [docs/video/brief.md](../docs/video/brief.md).
+It grew from the "D" cut: same grounds, devices in gentle 3D, focus-pull type, slant wipes and an
+original score. `renders/D.mp4` is that earlier cut, kept for reference.
 
-## What you need
+## Story
 
-- Node.js 22.19 or newer
-- ffmpeg and ffprobe
-- Python 3 with numpy
+One made-up customer, Nethmi: sign in and Home, paying a bill, finding a payment, sending money,
+safety checks, cards and QR, the web portal (and tablet and phone widths), insights, a fixed deposit,
+a loan, the evening switch to dark, alerts, devices and limits, larger text, and the close.
+The phone or browser window is always whole in frame (only the opening starts close). Key details
+(balances, fees, receipts, warnings, limits) are lifted from the live frame into large callout cards.
+`python film/film.py --plan` prints every shot with its time.
 
-No account and no sign-in. HyperFrames is installed only inside this folder.
+## Rebuild
 
-## Setup
+Needs ffmpeg and Python 3. Nothing is installed globally.
 
 ```sh
 cd videos
-npm ci           # installs the pinned HyperFrames into videos/node_modules
-npm run setup    # builds the compositions and makes the music and sounds
-npm run smoke    # 10 second test video: renders/smoke.mp4
+python3 -m venv .cache/venv
+.cache/venv/bin/pip install numpy opencv-python-headless pillow fonttools brotli
+.cache/venv/bin/python film/music.py     # audio/out/film.wav
+.cache/venv/bin/python film/film.py      # renders/combank-concept-film.mp4 (about 5 minutes on 14 cores)
+.cache/venv/bin/python film/film.py --stills 3,30,75      # single frames
+.cache/venv/bin/python film/film.py --range 20,40 --out /tmp/part.mp4
 ```
 
-The first render downloads a headless Chrome into `~/.cache/hyperframes` (outside this folder).
-
-## Render
-
-```sh
-npm run render -- a              # renders/a-product-film.mp4   (75 s, 60 fps)
-npm run render -- b              # renders/b-five-moments.mp4   (120 s, 30 fps)
-npm run render -- c              # renders/c-in-the-details.mp4 (100 s, 60 fps)
-npm run render -- a --draft      # faster, lower quality
-npm run render -- a --strict     # stop if a clip is missing or too short (use for final videos)
-```
-
-Every render ends with a loudness pass: about -16 LUFS, true peak -1.5 dB.
+Extracted frames are cached in `.cache/film/` (override with `FILM_CACHE`).
 
 ## Files
 
 | Path | What it is |
 |---|---|
-| `scenes.json` | Timings, on-screen text, clips and sound cues. **Edit this to change a video.** |
-| `scripts/build.mjs` | Turns `scenes.json` into the HTML compositions (generated, not committed) |
-| `scripts/synth.py` | Makes the music beds and sound effects in `audio/out/` |
-| `scripts/render.mjs` | Builds, renders and sets loudness |
-| `scripts/hf.mjs` | Runs HyperFrames with telemetry and updates off; blocks sign-in, share and cloud commands |
-| `brand/` | Shared styles, animation helpers and the Inter font |
-| `before/` | Grey-box drawings of the current app |
-| `footage/` | Your recordings (git-ignored) |
+| `film/film.py` | The timeline, transitions and encoding |
+| `film/chapters.py` | Order of the chapters |
+| `film/story_phone.py`, `film/story_web.py` | One function per workflow: speed, staging, captions, path, callouts |
+| `film/moments.py` | Opening, the evening theme switch, the two three-widths shots |
+| `film/cards.py` | Closing pages |
+| `film/shots.py` | Phone and browser shots, callout cards, two-phone comparison, on-screen text |
+| `film/engine.py` | Type, ground, devices, footage, tap indicator |
+| `film/music.py` | Original score and interface sounds, synthesised from sine waves and noise |
+| `film/vendor/` | Unchanged copy of cinetic-studio `scripts/fx.py` (commit `ba59853`) and its MIT licence |
+| `footage/` | Screen recordings and `manifest.json` (git-ignored) |
+| `scripts/capture/` | Records the footage from the iOS simulator and the web app |
 
-Do not run `npx hyperframes` directly. Use the npm scripts, so telemetry stays off.
+## Changing it
 
-## Footage
+- Shot times are written in **clip seconds**, looked up from the events in `footage/manifest.json`
+  (`at("I02-pay-bill", "Review")`), so re-recording a clip mostly needs no edits.
+- The phone clips have no tap marks; the film draws them from the manifest. Web clips carry their own cursor.
+- After any change, check the frames: captions must match the screen under them and stay at least 2.5 s; no device may be clipped;
+  a callout rectangle must not slice through a line of text.
 
-Put clips in `footage/` with these names. Use H.264 MP4, constant 60 fps. iOS clips are 1206×2622.
-Web clips are 16:9, 1920×1080 or larger. A longer clip is fine; only the start is used.
-`npm run build` prints this list from `scenes.json`, which is the source of truth.
+## Before showing it
 
-| Clip | Minimum seconds | Used in |
-|---|---|---|
-| `M01-light` | 8 | A |
-| `M02-light` | 20 | A, B, C |
-| `M02-dark` | 10 | A, C |
-| `M03-light` | 6 | A |
-| `M03-dark` | 6 | C |
-| `M03-slow-dark` | 8 | C |
-| `M04-light` | 8 | A, B |
-| `M04-dark` | 6 | C |
-| `M04-slow-dark` | 8 | C |
-| `M05-light` | 10 | A, B |
-| `M05-dark` | 12 | C |
-| `M06-light` | 16 | B |
-| `M07-light` | 7 | A, B |
-| `M10-dark` | 4 | A |
-| `M11-light` | 12 | B |
-| `M11-dark` | 4 | C |
-| `M12-light` | 8 | B |
-| `M12-dark` | 5 | C |
-| `W01-light` | 5 | B |
-| `W02-light` | 10 | A, C |
-| `W02-dark` | 10 | A, C |
-| `W03-light` | 3 | A |
-| `W03-dark` | 2 | C |
-| `W03-slow-dark` | 4 | C |
-| `W04-light` | 7 | A, B |
-| `W09-dark` | 4 | C |
-| `W11-dark` | 5 | C |
-| `W12-web-dark` | 4 | C (reduced motion, web) |
-| `W12-ios-dark` | 4 | C (reduced motion, iOS) |
+- Face ID, QR, codes, fees, rates and limits are simulated or illustrative, and the film says so.
+  Do not remove those notes or the "Unofficial redesign concept · demo data" label.
+- The Commercial Bank logo and name are the bank's trademarks (`docs/research/brand-assets/SOURCE.txt`).
+  Get the bank's permission before showing the film in public.
 
-- `-slow-` clips: record with animations slowed 4 times (Flutter `timeDilation = 4`, browser animation
-  speed 25%). The video plays them at normal speed, so slow motion stays smooth.
-- Light and dark pairs (`M02`, `W02`) must use the same script, so the wipe between them lines up.
-- Touch dots (optional): add `footage/<clip>.taps.json`, for example `[{"t": 1.2, "x": 0.5, "y": 0.8}]`.
-  `t` is seconds into the clip; `x` and `y` run from 0 to 1.
-- Never put screenshots or recordings of the real app in this folder.
+## Licences
 
-## Still to do before a final render
-
-- Record the footage, then render with `--strict`.
-- Video C: add spring values and a code excerpt, copied from the released app source.
-- Cuts follow the plan's times. They are not yet snapped to the music beat.
-- Watch each video frame by frame: no real data, no debug banners, all labels present.
-
-## Licences and credits
-
-| Item | Licence |
-|---|---|
-| [HyperFrames](https://github.com/heygen-com/hyperframes) 0.10.51 | Apache-2.0 (installed by npm, not copied here; it has its own third-party parts) |
-| Inter font, `brand/fonts/` | SIL Open Font License 1.1, see `brand/fonts/OFL.txt` |
-| Music and sound effects | Made by `scripts/synth.py` for this project. No samples or downloaded tracks |
-| Drawings in `before/` | Made for this project. Fictional content |
-| Commercial Bank logo | **Trademark of Commercial Bank of Ceylon PLC.** Not covered by any licence here. Copied at build time from `docs/research/brand-assets/` (see `SOURCE.txt`). Do not redraw, recolour or reuse it |
-
-No GSAP, stock footage, stock music or system voices are used. This project is not made or approved by
-the bank. Get the bank's permission before showing these videos in public.
+Inter font (SIL OFL 1.1, `brand/fonts/OFL.txt`). cinetic-studio `fx.py` (MIT, `film/vendor/`).
+Music and sounds are generated by `film/music.py`; no samples or downloaded tracks.

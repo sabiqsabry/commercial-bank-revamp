@@ -30,7 +30,7 @@ class AboutPage extends StatelessWidget {
           AppButton('Open-source licences', kind: ButtonKind.secondary, onPressed: () => showLicensePage(context: context, applicationName: 'ComBank Refresh concept')),
           const SizedBox(height: S.xl),
           Text('Version 1.0.0', textAlign: TextAlign.center, style: context.text.bodySmall),
-          Text('Developed by NOVUSIAN', textAlign: TextAlign.center, style: context.text.bodySmall),
+          Text('Developed by novusian', textAlign: TextAlign.center, style: context.text.bodySmall),
         ],
       );
 }

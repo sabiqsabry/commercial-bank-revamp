@@ -189,7 +189,7 @@ export function SignIn() {
               <Notice title="Demo sign-in">
                 Username <code>demo</code> · Password <code>demo1234</code> · Code <code>123456</code>
               </Notice>
-              <p className="muted small center phone-only">Unofficial redesign concept · demo data · Developed by NOVUSIAN</p>
+              <p className="muted small center phone-only">Unofficial redesign concept · demo data · Developed by novusian</p>
             </div>
           </main>
         </div>

@@ -20,7 +20,7 @@ export function Credit() {
     <footer className="credit">
       <p>Unofficial redesign concept · demo data. Not affiliated with or endorsed by Commercial Bank of Ceylon PLC.</p>
       <p>
-        <Link to="/settings/about">About</Link> · Developed by NOVUSIAN
+        <Link to="/settings/about">About</Link> · Developed by novusian
       </p>
     </footer>
   );

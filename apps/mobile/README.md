@@ -2,7 +2,7 @@
 
 **Unofficial redesign concept · demo data.** Not made, approved or run by Commercial Bank of Ceylon PLC,
 and not connected to any bank. The bank's name and logo are its trademarks, used only to present the
-concept. Developed by NOVUSIAN.
+concept. Developed by novusian.
 
 ## Run
 

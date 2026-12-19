@@ -1,7 +1,7 @@
 # ComBank Digital web portal — UNOFFICIAL concept
 
 Online banking portal redesign concept for desktop, tablet and phone browsers. Demo data only.
-Not affiliated with or endorsed by Commercial Bank of Ceylon PLC. Developed by NOVUSIAN.
+Not affiliated with or endorsed by Commercial Bank of Ceylon PLC. Developed by novusian.
 
 ## Run
 

@@ -230,7 +230,7 @@ function About() {
       <Notice tone="warning" title="Unofficial redesign concept · demo data">
         This is not a Commercial Bank of Ceylon PLC product and is not affiliated with or endorsed by the bank. Names, numbers, amounts, rates and fees are fictional or illustrative. No real banking takes place and nothing leaves your browser. The logo and app icon are the bank’s trademarks, used only to present this concept.
       </Notice>
-      <p>Developed by NOVUSIAN.</p>
+      <p>Developed by novusian.</p>
       <p className="muted small">Set in Inter (SIL Open Font License) with Lucide icons (ISC). Version 0.1 concept.</p>
     </Panel>
   );

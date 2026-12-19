@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Record the iOS clips into videos/footage/.
 
-  record_ios.py <simulator-udid> [--clips M02-light,M03-dark] [--raw DIR]
+  record_ios.py <simulator-udid> [--clips I02-pay-bill,I04-send-amma] [--raw DIR]
 
 Runs apps/mobile/integration_test/video_capture_test.dart, records each shot with
 `simctl io recordVideo`, then cuts at the magenta marker, converts to constant
-60 fps H.264 and writes <clip>.taps.json. Set FLUTTER to use another flutter binary.
+60 fps H.264 writes footage/meta/<clip>.json
+and refreshes footage/manifest.json (see manifest.py). Set FLUTTER to use another flutter binary.
 """
 import argparse, json, os, signal, subprocess, sys, tempfile, time
 from pathlib import Path
@@ -31,18 +32,33 @@ def marker_end(path):
     raise RuntimeError(f"no marker in {path}")
 
 
-def finish(name, raw, seconds, taps):
+def finish(name, raw, seconds, events):
     start = marker_end(raw)
     out = FOOTAGE / f"{name}.mp4"
+    frames = round(seconds * 60)
     subprocess.run(
         ["ffmpeg", "-v", "error", "-y", "-i", str(raw), "-vf",
          f"fps=60,trim=start_frame={start},setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration={seconds}",
-         "-frames:v", str(round(seconds * 60)), "-an", "-c:v", "libx264", "-crf", "16", "-preset", "slow",
+         "-frames:v", str(frames), "-an", "-c:v", "libx264", "-crf", "16", "-preset", "medium",
          "-pix_fmt", "yuv420p", "-g", "60", "-movflags", "+faststart", str(out)], check=True)
-    (FOOTAGE / f"{name}.taps.json").write_text(json.dumps(taps) + "\n")
-    print(f"saved footage/{name}.mp4 ({seconds} s, {len(taps)} taps)", flush=True)
+    (FOOTAGE / "meta").mkdir(exist_ok=True)
+    (FOOTAGE / "meta" / f"{name}.json").write_text(json.dumps(
+        {"status": "recorded", "duration": round(frames / 60, 3), "events": events}) + "\n")
+    subprocess.run([sys.executable, str(Path(__file__).with_name("manifest.py"))], check=True)
+    print(f"saved footage/{name}.mp4 ({seconds} s, {len(events)} events)", flush=True)
 
 
+def event(line):
+    kind, ms, x, y, x2, y2, label = line.split("REC:ev", 1)[1].strip().split(" ", 6)
+    e = {"t": round(int(ms) / 1000, 3), "type": kind, "label": label}
+    if kind in ("tap", "type", "drag"):
+        e.update(x=round(float(x) * W), y=round(float(y) * H))
+    if kind == "drag":
+        e.update(x2=round(float(x2) * W), y2=round(float(y2) * H))
+    return e
+
+
+W, H = 1206, 2622
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("udid")
@@ -70,9 +86,8 @@ def main():
             raw, taps = raw_dir / f"{name}.mov", []
             recorder = subprocess.Popen(["xcrun", "simctl", "io", a.udid, "recordVideo", "--codec=h264", "--force", str(raw)],
                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        elif "REC:tap" in line:
-            x, y, ms = line.split("REC:tap", 1)[1].split()[:3]
-            taps.append({"t": round(int(ms) / 1000, 3), "x": float(x), "y": float(y)})
+        elif "REC:ev" in line:
+            taps.append(event(line))
         elif "REC:stop" in line:
             name, seconds = line.split("REC:stop", 1)[1].split()[:2]
             time.sleep(0.5)

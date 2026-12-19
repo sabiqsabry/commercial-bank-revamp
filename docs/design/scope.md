@@ -12,4 +12,4 @@
 6. Deposits & loans: FD list, open FD with maturity preview, loan detail + schedule.
 7. Insights: spending by category, month in/out, trend.
 8. Notifications, profile, security (devices with remove, change password), transaction limits, theme
-   (system/light/dark), "Larger text & simple view", help, About (NOVUSIAN credit + unofficial notice).
+   (system/light/dark), "Larger text & simple view", help, About (novusian credit + unofficial notice).

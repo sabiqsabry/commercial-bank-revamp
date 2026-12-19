@@ -53,7 +53,7 @@ class SettingsPage extends StatelessWidget {
           AppRow(title: 'About', leading: const IconBadge(LucideIcons.info, size: 40), chevron: true, onTap: () => push(context, const AboutPage())),
         ]),
         const SizedBox(height: S.lg),
-        Text('Developed by NOVUSIAN', textAlign: TextAlign.center, style: context.text.labelSmall),
+        Text('Developed by novusian', textAlign: TextAlign.center, style: context.text.labelSmall),
       ],
     );
   }

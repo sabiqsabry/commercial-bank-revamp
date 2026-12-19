@@ -23,6 +23,6 @@ Why React: the usual choice for a bank web team, typed, and easy to integrate.
 - Demo sign-in: username `demo`, password `demo1234`, OTP `123456`. Say so on the sign-in screen.
 - "Today" is `now` from mock-data.json.
 - Each app keeps a copy of the shared files inside itself, refreshed by `node shared/sync.mjs`.
-- Credit "Developed by NOVUSIAN": mobile About/Settings, web footer and About. Nowhere prominent.
+- Credit "Developed by novusian": mobile About/Settings, web footer and About. Nowhere prominent.
 - Label "Unofficial redesign concept · demo data" on sign-in and About/footer.
 - Accounts, cards, payees: only fictional data. Never copy anything from the screenshots folder.

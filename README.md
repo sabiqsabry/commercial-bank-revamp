@@ -4,7 +4,7 @@
 
 **A new design for Commercial Bank of Sri Lanka's mobile banking app and online banking portal.**
 
-Flutter (iOS and Android) · React and TypeScript (web) · Developed by **NOVUSIAN**
+Flutter (iOS and Android) · React and TypeScript (web) · Developed by **novusian**
 
 </div>
 
@@ -45,18 +45,18 @@ bank's digital experience could look and feel while keeping its own identity.
 | Money insights | Spending by category and monthly trends |
 | Security | Device list, transaction limits, sign-out when idle |
 
-## Demonstration videos
+## Demonstration film
 
-Four cuts of the same product, each for a different audience. All show demo data.
+A three-minute film follows one customer through a day of banking, on the app and on the web, in light and
+dark. All data shown is fictional.
 
-| Video | Best for | Length |
-|---|---|---|
-| [A. Product film](https://github.com/sabiqsabry/commercial-bank-revamp/releases/download/videos-v1/A-product-film.mp4) | Senior management | 75 s |
-| [B. Before and after](https://github.com/sabiqsabry/commercial-bank-revamp/releases/download/videos-v1/B-before-and-after.mp4) | Management and product owners | 120 s |
-| [C. In the details](https://github.com/sabiqsabry/commercial-bank-revamp/releases/download/videos-v1/C-in-the-details.mp4) | Technology, design and security teams | 100 s |
-| [D. Cinematic](https://github.com/sabiqsabry/commercial-bank-revamp/releases/download/videos-v1/D-cinematic.mp4) | A short, visual introduction | 80 s |
+**[Watch or download the film](https://github.com/sabiqsabry/commercial-bank-revamp/releases/tag/film-v1)** ·
+[Source](videos/README.md)
 
-"Before" views in video B are simple drawings of the current app, not screenshots.
+## For Commercial Bank
+
+If the bank would like to use this work, please go ahead. [NOTICE.md](NOTICE.md) gives the bank permission to do
+so, and the author is happy to help your team.
 
 ## Run it on your computer
 
@@ -107,7 +107,7 @@ rounding errors.
 | `apps/mobile/` | Flutter app |
 | `apps/web/` | Online banking portal |
 | `shared/` | Colours, spacing and demo data used by both (`node shared/sync.mjs`) |
-| `videos/` | Source for the demonstration videos |
+| `videos/` | Source for the demonstration film |
 | `docs/` | Research, design system, motion study and architecture |
 
 ## Tests
@@ -137,6 +137,6 @@ This is a front-end prototype, not a production banking system.
 
 <div align="center">
 
-**Developed by NOVUSIAN**
+**Developed by novusian**
 
 </div>
