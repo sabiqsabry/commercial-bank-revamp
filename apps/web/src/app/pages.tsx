@@ -3,7 +3,7 @@
  * is fetched when first needed. A loaded chunk renders synchronously, so no fallback flashes and a
  * view transition can capture the real destination.
  */
-import { Component, use, type ComponentType, type ReactNode } from 'react';
+import { Component, type ComponentType, type ReactNode } from 'react';
 import { Button, Notice, PageHead, Panel } from '../design/ui';
 
 const chunks: { retry: () => void }[] = [];
@@ -12,11 +12,13 @@ function chunk<M>(load: () => Promise<M>) {
   let loaded: M | undefined;
   let pending: Promise<M> | undefined;
   let failed = false;
+  let error: unknown;
   const current = () =>
     (pending ??= load().then(
       (m) => (loaded = m),
       (e: unknown) => {
         failed = true;
+        error = e;
         throw e;
       },
     ));
@@ -32,7 +34,9 @@ function chunk<M>(load: () => Promise<M>) {
     },
     page<P extends object>(pick: (m: M) => ComponentType<P>) {
       return function LazyPage(props: P) {
-        const Page = pick(loaded ?? use(current())) as ComponentType<object>;
+        // Suspend by throwing, not with use(): once loaded, the retried render would skip the hook.
+        if (!loaded) throw failed ? error : current();
+        const Page = pick(loaded) as ComponentType<object>;
         return <Page {...props} />;
       };
     },

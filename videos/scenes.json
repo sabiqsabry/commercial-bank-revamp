@@ -8,7 +8,8 @@
     ] },
     "a": { "file": "compositions/a-product-film.html", "title": "A. Calm, clear, exact", "duration": 75, "fps": 60, "wipe": true, "scenes": [
       { "start": 0, "type": "title", "logo": true, "navy": true, "title": "A redesign concept for ComBank Digital" },
-      { "start": 5, "type": "phone", "clip": "M01-light", "title": "Sign in with Face ID (simulated) or password" },
+      { "start": 5, "type": "phone", "clip": "M01-light", "title": "A short introduction you can skip" },
+      { "start": 10, "type": "phone", "clip": "M01-light", "in": 5, "title": "Sign in with Face ID (simulated) or password" },
       { "start": 13, "type": "phone", "clip": "M02-light", "title": "What you have. What you can do. What just happened." },
       { "start": 23, "type": "phone", "clip": "M03-light", "title": "Common actions in one place", "push": true },
       { "start": 29, "type": "phone", "clip": "M04-light", "title": "See the fee and arrival time before you send" },
@@ -26,7 +27,7 @@
       { "start": 8, "type": "title", "title": "Based on five app screenshots, public store reviews and the public web sign-in page.", "sub": "A concept, not a full audit." },
       { "start": 14, "type": "split", "before": "r1-home", "clip": "M02-light", "title": "1. Checking your money", "today": "Today: balances, but no total or recent activity.", "concept": "Concept: total, named accounts and latest transactions together." },
       { "start": 34, "type": "split", "before": "r2-payment-form", "clip": "M04-light", "title": "2. Sending money", "today": "Today: one long form, with pale labels.", "concept": "Concept: a short form, then a review." },
-      { "start": 42, "type": "split", "before": "r2-payment-form", "clip": "M05-light", "title": "2. Sending money", "today": "Today: one long form, with pale labels.", "concept": "Concept: fee, route and arrival shown before you approve.", "illustrative": true, "cues": [[8, "success"]] },
+      { "start": 42, "type": "split", "before": "r2-payment-form", "clip": "M05-light", "title": "2. Sending money", "today": "Today: one long form, with pale labels.", "concept": "Concept: fee, route and arrival shown before you approve.", "illustrative": true, "cues": [[5, "success"]] },
       { "start": 52, "type": "split", "before": "r2-payment-form", "clip": "M12-light", "title": "2. Sending money", "today": "Today: one long form, with pale labels.", "concept": "Concept: problems are shown on the form, before you send.", "illustrative": true },
       { "start": 60, "type": "split", "before": "r2-payment-form", "clip": "M04-light", "in": 4, "title": "Label contrast (guideline: 4.5 to 1)", "today": "Today: about 2.3 to 1.", "concept": "Concept: 5.5 to 1." },
       { "start": 64, "type": "split", "before": "r3-history", "clip": "M06-light", "title": "3. Finding a payment", "today": "Today: rows named by transfer type.", "concept": "Concept: payee, amount and status first. Details when you tap." },

@@ -218,3 +218,15 @@ Four more repos, read from shallow clones; nothing installed, built or run. Inst
 4. Use the bank's name, logo and brand only with its permission, and label the work as an unofficial concept until then.
 5. Don't commit cloned repos or installed skill folders into the project.
 6. Recheck licences at hand-over; they can change.
+
+## Added for video D
+
+### cinetic
+<https://github.com/Leonxlnx/cinetic> @ `ba59853` (cloned and read 19 Dec 2026)
+
+- **What:** motion-design skills for coding agents. "cinetic-studio" (v3: guides plus Python tools) and an older Remotion kit.
+- **Licence:** `LICENSE` is MIT, © 2026 Leonxlnx. The README says its sound catalogue, launch film and third-party assets have their own terms; none of those are used.
+- **Requirements:** local Python and FFmpeg; no account, key or upload for what we use. The Remotion kit would bring the Remotion licence question (see the video plan, 1.1), so it is **not used**.
+- **Use:** video D only. `scripts/fx.py` is copied unchanged to `videos/d/vendor/cinetic_fx.py` with the licence; its written direction guides informed the edit. No installer, plugin, hook or other cinetic script was run.
+- **Hand-over:** MP4 only needs no notice. If the source is handed over, keep the licence file beside the copy.
+- **Python packages installed in a local venv:** numpy (BSD-3-Clause), opencv-python-headless (Apache-2.0 library, bundles third-party parts), Pillow (MIT-CMU), fontTools (MIT), Brotli (MIT). Not redistributed.
